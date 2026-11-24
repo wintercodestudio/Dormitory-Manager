@@ -12,10 +12,15 @@ namespace Dormitory.E2ETests;
 /// </summary>
 public static class TestAppBuilder
 {
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        // Không cho App thật seed/nâng cấp CSDL của người dùng hay bật Webhook khi chạy kiểm thử
+        App.SkipStartupTasks = true;
+
+        return AppBuilder.Configure<App>()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions
             {
                 UseHeadlessDrawing = true
             });
+    }
 }
