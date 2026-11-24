@@ -18,6 +18,9 @@ public static class DataSeeder
         // Đảm bảo cấu trúc database đã được khởi tạo
         await context.Database.EnsureCreatedAsync();
 
+        // Tạo bù các bảng mới (Phase 10, 11...) cho CSDL cũ đã tồn tại mà EnsureCreated bỏ qua
+        await DatabaseSchemaUpgrader.UpgradeAsync(context);
+
         // 1. Khởi tạo tài khoản quản trị viên nếu chưa có
         if (!await context.Users.AnyAsync())
         {
@@ -483,5 +486,61 @@ public static class DataSeeder
                 await context.SaveChangesAsync();
             }
         }
+
+        // 5. Khởi tạo biểu giá điện nước mặc định (độc lập với các khối trên để DB cũ đã có dữ liệu vẫn nhận biểu giá)
+        if (!await context.UtilityTariffs.AnyAsync())
+        {
+            context.UtilityTariffs.AddRange(CreateDefaultUtilityTariffs());
+            await context.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Biểu giá mặc định: điện bậc thang theo QĐ 2892/QĐ-BCT (áp dụng từ 01/11/2026, giá chưa thuế, dữ liệu mẫu
+    /// cần đối chiếu văn bản gốc), điện đồng giá nội bộ (tắt) và nước đồng giá
+    /// </summary>
+    private static List<UtilityTariff> CreateDefaultUtilityTariffs()
+    {
+        var now = DateTime.UtcNow;
+
+        var tieredElectricity = new UtilityTariff
+        {
+            Name = "Điện sinh hoạt bậc thang (QĐ 2892/QĐ-BCT, từ 01/11/2026, chưa thuế)",
+            Type = UtilityType.Electricity,
+            IsTiered = true,
+            FlatRate = 0,
+            IsActive = true,
+            CreatedAt = now,
+            Tiers = new List<TariffTier>
+            {
+                new() { TierNumber = 1, FromUnit = 0, ToUnit = 100, UnitPrice = 1901 },
+                new() { TierNumber = 2, FromUnit = 100, ToUnit = 200, UnitPrice = 2289 },
+                new() { TierNumber = 3, FromUnit = 200, ToUnit = 400, UnitPrice = 2894 },
+                new() { TierNumber = 4, FromUnit = 400, ToUnit = 700, UnitPrice = 3456 },
+                new() { TierNumber = 5, FromUnit = 700, ToUnit = null, UnitPrice = 3844 }
+            }
+        };
+
+        var flatElectricity = new UtilityTariff
+        {
+            Name = "Điện đồng giá nội bộ",
+            Type = UtilityType.Electricity,
+            IsTiered = false,
+            FlatRate = 3500,
+            IsActive = false,
+            CreatedAt = now
+        };
+
+        var flatWater = new UtilityTariff
+        {
+            Name = "Nước đồng giá",
+            Type = UtilityType.Water,
+            IsTiered = false,
+            FlatRate = 15000,
+            IsActive = true,
+            CreatedAt = now
+        };
+
+        return new List<UtilityTariff> { tieredElectricity, flatElectricity, flatWater };
     }
 }

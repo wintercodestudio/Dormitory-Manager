@@ -78,6 +78,21 @@ public class DormitoryDbContext : DbContext, IDormitoryDbContext
     /// </summary>
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
 
+    /// <summary>
+    /// Bảng biểu giá điện nước (đồng giá hoặc lũy tiến bậc thang)
+    /// </summary>
+    public DbSet<UtilityTariff> UtilityTariffs => Set<UtilityTariff>();
+
+    /// <summary>
+    /// Bảng các bậc giá của biểu giá lũy tiến
+    /// </summary>
+    public DbSet<TariffTier> TariffTiers => Set<TariffTier>();
+
+    /// <summary>
+    /// Bảng chỉ số công tơ điện nước theo phòng và kỳ
+    /// </summary>
+    public DbSet<UtilityMeterReading> UtilityMeterReadings => Set<UtilityMeterReading>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -306,6 +321,62 @@ public class DormitoryDbContext : DbContext, IDormitoryDbContext
 
             entity.HasIndex(e => new { e.StudentId, e.AttendanceDate }).IsUnique();
             entity.HasIndex(e => e.AttendanceDate);
+        });
+
+        // Cấu hình bảng UtilityTariff (biểu giá điện nước)
+        modelBuilder.Entity<UtilityTariff>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Name).IsRequired().HasMaxLength(200);
+            entity.Property(t => t.FlatRate).HasPrecision(18, 2);
+
+            // Mỗi loại tiện ích chỉ có tối đa một biểu giá đang hoạt động
+            entity.HasIndex(t => t.Type)
+                .IsUnique()
+                .HasFilter("\"IsActive\" = 1")
+                .HasDatabaseName("IX_UtilityTariffs_Type_Active");
+
+            entity.HasMany(t => t.Tiers)
+                .WithOne(x => x.UtilityTariff)
+                .HasForeignKey(x => x.UtilityTariffId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Cấu hình bảng TariffTier (bậc giá lũy tiến)
+        modelBuilder.Entity<TariffTier>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.FromUnit).HasPrecision(18, 2);
+            entity.Property(x => x.ToUnit).HasPrecision(18, 2);
+            entity.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            entity.HasIndex(x => new { x.UtilityTariffId, x.TierNumber }).IsUnique();
+        });
+
+        // Cấu hình bảng UtilityMeterReading (chỉ số công tơ theo kỳ)
+        modelBuilder.Entity<UtilityMeterReading>(entity =>
+        {
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.OldElectricIndex).HasPrecision(18, 2);
+            entity.Property(r => r.NewElectricIndex).HasPrecision(18, 2);
+            entity.Property(r => r.OldWaterIndex).HasPrecision(18, 2);
+            entity.Property(r => r.NewWaterIndex).HasPrecision(18, 2);
+            entity.Property(r => r.AnomalyNotes).HasMaxLength(500);
+            entity.Property(r => r.Note).HasMaxLength(500);
+
+            // Mỗi phòng chỉ có một bản ghi chỉ số cho mỗi kỳ
+            entity.HasIndex(r => new { r.RoomId, r.Month, r.Year }).IsUnique();
+            entity.HasIndex(r => new { r.Year, r.Month });
+
+            entity.HasOne(r => r.Room)
+                .WithMany()
+                .HasForeignKey(r => r.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Xóa hóa đơn → bản ghi chỉ số tự mở khóa (BillId = null)
+            entity.HasOne(r => r.Bill)
+                .WithMany()
+                .HasForeignKey(r => r.BillId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
