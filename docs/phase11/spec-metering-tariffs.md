@@ -387,6 +387,7 @@ public class BatchBillGenerationResult { public int Created { get; set; } public
 ### 6.9. Tiến độ & Lỗi tồn đọng phát hiện thêm
 
 - ✅ **Task 1 + Task 2 hoàn thành** (Claude Code, 2026-11-25): 4 tệp Core, mapping EF, `DatabaseSchemaUpgrader`, seed biểu giá; 22 test mới (`UtilityEntityTests`, `DatabaseSchemaUpgraderTests`), toàn bộ 520/520 pass.
+- ✅ **Task 3 hoàn thành** (Claude Code, 2026-11-30): `TariffCalculationService` (Application, thuần) + `UtilityTariffService` (Infrastructure, dùng `DormitoryDbContext` để mở transaction — kích hoạt biểu giá tắt bản cũ rồi mới bật bản mới qua 2 lần `SaveChanges` để không vi phạm index duy nhất có lọc; sửa biểu giá không được đổi loại tiện ích). 48 test mới, toàn bộ 568/568 pass. **Chưa đăng ký DI** — gộp vào Task 6 cùng các service khác.
 - ✅ **Đã sửa lỗi cách ly test (có từ trước):** E2E headless dùng `AppBuilder.Configure<App>()` nên trước đây `App` chạy `DataSeeder.SeedAsync` trên **CSDL thật của người dùng** mỗi lần `dotnet test`. Nay `TestAppBuilder` đặt `App.SkipStartupTasks = true` → bỏ qua seed/nâng cấp CSDL và Webhook Listener khi kiểm thử (đã xác minh hash file CSDL thật không đổi sau khi chạy toàn bộ test).
 
 ### 6.10. Câu hỏi mở (chặn Task 6, không chặn Task 1–5)
