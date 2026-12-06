@@ -161,7 +161,7 @@ public static class MeterReadingRules
             label,
             FormatNumber(usage),
             unit,
-            ratio.ToString("0.0", VietnameseCulture),
+            ratio.ToString("0.0#", VietnameseCulture),
             samples.Count,
             FormatNumber(Math.Round(average, 2))));
         return true;

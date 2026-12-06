@@ -161,7 +161,7 @@ public class MeterReadingServiceTests : IDisposable
 
         dto.HasElectricAnomaly.Should().BeTrue();
         dto.HasWaterAnomaly.Should().BeFalse();
-        dto.AnomalyNotes.Should().Be("Điện: 226 kWh, gấp 1,5 lần TB 3 kỳ trước (150 kWh)");
+        dto.AnomalyNotes.Should().Be("Điện: 226 kWh, gấp 1,51 lần TB 3 kỳ trước (150 kWh)");
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class MeterReadingServiceTests : IDisposable
 
         dto.HasWaterAnomaly.Should().BeTrue();
         dto.HasElectricAnomaly.Should().BeFalse();
-        dto.AnomalyNotes.Should().Be("Nước: 25,5 m³, gấp 2,6 lần TB 1 kỳ trước (10 m³)");
+        dto.AnomalyNotes.Should().Be("Nước: 25,5 m³, gấp 2,55 lần TB 1 kỳ trước (10 m³)");
     }
 
     [Fact]
