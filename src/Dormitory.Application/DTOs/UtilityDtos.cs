@@ -93,3 +93,124 @@ public class SaveUtilityTariffRequest
     public decimal FlatRate { get; set; }
     public List<TariffTierDto> Tiers { get; set; } = new();
 }
+
+// ===================== Chỉ số công tơ (Phase 11 — Task 4) =====================
+
+/// <summary>
+/// Nguồn của chỉ số cũ (đầu kỳ) được đề xuất cho một phòng
+/// </summary>
+public enum MeterIndexSource
+{
+    /// <summary>Chưa có dữ liệu chỉ số trước kỳ</summary>
+    None = 0,
+
+    /// <summary>Lấy từ bản ghi chỉ số công tơ gần nhất trước kỳ</summary>
+    PreviousReading = 1,
+
+    /// <summary>Lấy từ hóa đơn gần nhất trước kỳ (kỳ đầu sau khi nâng cấp)</summary>
+    LastBill = 2
+}
+
+/// <summary>
+/// Chỉ số cũ (đầu kỳ) đề xuất cho một phòng
+/// </summary>
+public class PreviousMeterIndex
+{
+    public int RoomId { get; set; }
+    public decimal? ElectricIndex { get; set; }
+    public decimal? WaterIndex { get; set; }
+    public MeterIndexSource Source { get; set; }
+}
+
+/// <summary>
+/// Yêu cầu ghi (tạo mới hoặc ghi đè) chỉ số công tơ của một phòng trong một kỳ
+/// </summary>
+public class UpsertMeterReadingRequest
+{
+    public int RoomId { get; set; }
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public decimal OldElectricIndex { get; set; }
+    public decimal NewElectricIndex { get; set; }
+    public decimal OldWaterIndex { get; set; }
+    public decimal NewWaterIndex { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>
+/// DTO bản ghi chỉ số công tơ hiển thị trên giao diện
+/// </summary>
+public class MeterReadingDto
+{
+    public int Id { get; set; }
+    public int RoomId { get; set; }
+    public string Building { get; set; } = string.Empty;
+    public string RoomNumber { get; set; } = string.Empty;
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public DateTime ReadingDate { get; set; }
+    public decimal OldElectricIndex { get; set; }
+    public decimal NewElectricIndex { get; set; }
+    public decimal ElectricUsage { get; set; }
+    public decimal OldWaterIndex { get; set; }
+    public decimal NewWaterIndex { get; set; }
+    public decimal WaterUsage { get; set; }
+    public bool IsBilled { get; set; }
+    public int? BillId { get; set; }
+    public string? BillCode { get; set; }
+    public bool HasElectricAnomaly { get; set; }
+    public bool HasWaterAnomaly { get; set; }
+    public string? AnomalyNotes { get; set; }
+    public string? Note { get; set; }
+}
+
+/// <summary>
+/// Một dòng dữ liệu đọc từ tệp Excel chỉ số, kèm lỗi / cảnh báo sau khi kiểm tra
+/// </summary>
+public class MeterReadingImportRow
+{
+    /// <summary>Số dòng trong sheet Excel (bắt đầu từ 2)</summary>
+    public int RowNumber { get; set; }
+    public int? RoomId { get; set; }
+    public string Building { get; set; } = string.Empty;
+    public string RoomNumber { get; set; } = string.Empty;
+    public decimal? OldElectricIndex { get; set; }
+    public decimal? NewElectricIndex { get; set; }
+    public decimal? OldWaterIndex { get; set; }
+    public decimal? NewWaterIndex { get; set; }
+    public string? Note { get; set; }
+    public bool HasElectricAnomaly { get; set; }
+    public bool HasWaterAnomaly { get; set; }
+    public string? AnomalyNotes { get; set; }
+
+    /// <summary>Cả hai ô chỉ số mới đều trống: phòng chưa ghi số kỳ này, bỏ qua khi lưu</summary>
+    public bool IsSkipped { get; set; }
+    public List<string> Errors { get; set; } = new();
+    public List<string> Warnings { get; set; } = new();
+    public bool IsValid => Errors.Count == 0;
+}
+
+/// <summary>
+/// Kết quả xem trước tệp Excel chỉ số (chưa ghi CSDL)
+/// </summary>
+public class MeterReadingImportPreview
+{
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public List<string> FileErrors { get; set; } = new();
+    public List<MeterReadingImportRow> Rows { get; set; } = new();
+    public bool CanCommit => FileErrors.Count == 0 && Rows.Any(r => r.IsValid && !r.IsSkipped);
+}
+
+/// <summary>
+/// Kết quả lưu chỉ số từ tệp Excel
+/// </summary>
+public class MeterReadingImportResult
+{
+    public int Inserted { get; set; }
+    public int Updated { get; set; }
+    public int Skipped { get; set; }
+    public int Failed { get; set; }
+    public List<string> Errors { get; set; } = new();
+}
