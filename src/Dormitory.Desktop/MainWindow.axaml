@@ -52,6 +52,9 @@
         <DataTemplate DataType="{x:Type vm:AttendanceTrackingViewModel}">
             <views:AttendanceTrackingView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UtilityManagementViewModel}">
+            <views:UtilityManagementView/>
+        </DataTemplate>
     </Window.DataTemplates>
 
     <Grid>
@@ -95,6 +98,11 @@
 
                         <Button Content="📝  Hợp đồng"
                                 Command="{Binding NavigateToContractsCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="12,10" CornerRadius="6"/>
+
+                        <Button Content="⚡  Điện Nước"
+                                Command="{Binding NavigateToUtilitiesCommand}"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                 Padding="12,10" CornerRadius="6"/>
 

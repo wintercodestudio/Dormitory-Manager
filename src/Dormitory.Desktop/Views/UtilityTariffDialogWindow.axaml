@@ -1,0 +1,191 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Dormitory.Desktop.ViewModels"
+        xmlns:dto="using:Dormitory.Application.DTOs"
+        x:Class="Dormitory.Desktop.Views.UtilityTariffDialogWindow"
+        x:DataType="vm:UtilityTariffDialogViewModel"
+        x:Name="TariffDialogRoot"
+        Title="Biểu giá điện nước"
+        Width="960"
+        Height="680"
+        MinWidth="820"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Border Padding="24" Background="{DynamicResource SystemAltHighColor}">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Row="0" Margin="0,0,0,16" Spacing="2">
+                <TextBlock Text="💲 Biểu giá điện nước" FontSize="18" FontWeight="Bold"/>
+                <TextBlock Text="Mỗi loại (điện / nước) chỉ có một biểu giá đang áp dụng khi lập hóa đơn. Biểu giá mới lưu xong cần bấm &quot;Kích hoạt&quot;."
+                           Foreground="{DynamicResource SystemBaseMediumColor}" FontSize="13" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="280,20,*">
+                <!-- Danh sách biểu giá -->
+                <Grid Grid.Column="0" RowDefinitions="*,Auto">
+                    <Border BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1" CornerRadius="6">
+                        <ListBox ItemsSource="{Binding Tariffs}" SelectedItem="{Binding SelectedTariff}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dto:UtilityTariffDto">
+                                    <StackPanel Spacing="2" Margin="0,2">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="⚡ Điện" FontSize="12" IsVisible="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:UtilityTariffDialogViewModel.ElectricityType}}"/>
+                                            <TextBlock Text="💧 Nước" FontSize="12" IsVisible="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:UtilityTariffDialogViewModel.WaterType}}"/>
+                                            <TextBlock Text="· Bậc thang" FontSize="12" IsVisible="{Binding IsTiered}"
+                                                       Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                                            <TextBlock Text="· Đồng giá" FontSize="12" IsVisible="{Binding !IsTiered}"
+                                                       Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                                            <Border Background="#DFF6DD" CornerRadius="8" Padding="6,1" IsVisible="{Binding IsActive}">
+                                                <TextBlock Text="Đang áp dụng" FontSize="11" Foreground="#107C41" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                    <Button Grid.Row="1" Content="➕ Biểu giá mới" Command="{Binding NewTariffCommand}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,10,0,0"/>
+                </Grid>
+
+                <!-- Trình soạn thảo -->
+                <ScrollViewer Grid.Column="2">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding EditorTitle}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Border Grid.Column="1" Background="#DFF6DD" CornerRadius="10" Padding="8,3"
+                                    IsVisible="{Binding EditingIsActive}">
+                                <TextBlock Text="Đang áp dụng" Foreground="#107C41" FontSize="12" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
+
+                        <Border Background="#FDE7E9" BorderBrush="#D13438" BorderThickness="1" CornerRadius="4" Padding="10"
+                                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding ErrorMessage}" Foreground="#A80000" FontSize="13" TextWrapping="Wrap"/>
+                        </Border>
+                        <Border Background="#DFF6DD" BorderBrush="#107C41" BorderThickness="1" CornerRadius="4" Padding="10"
+                                IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="#0B5A2F" FontSize="13" TextWrapping="Wrap"/>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,16,160">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Tên biểu giá *" FontWeight="Medium" FontSize="13"/>
+                                <TextBox Text="{Binding Name}" Watermark="VD: Điện sinh hoạt bậc thang 2026"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="4">
+                                <TextBlock Text="Loại *" FontWeight="Medium" FontSize="13"/>
+                                <ComboBox ItemsSource="{x:Static vm:UtilityTariffDialogViewModel.TypeOptions}"
+                                          SelectedItem="{Binding SelectedType}"
+                                          IsEnabled="{Binding IsNew}"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:UtilityTypeOption">
+                                            <TextBlock Text="{Binding DisplayName}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <RadioButton GroupName="TariffKind" Content="Đồng giá" IsChecked="{Binding IsFlat}"/>
+                            <RadioButton GroupName="TariffKind" Content="Bậc thang (lũy tiến)" IsChecked="{Binding IsTiered}"/>
+                        </StackPanel>
+
+                        <!-- Đồng giá -->
+                        <StackPanel Spacing="4" IsVisible="{Binding !IsTiered}">
+                            <TextBlock FontWeight="Medium" FontSize="13">
+                                <Run Text="Đơn giá (đ /"/>
+                                <Run Text="{Binding UnitLabel}"/>
+                                <Run Text=") *"/>
+                            </TextBlock>
+                            <NumericUpDown Value="{Binding FlatRate}" Minimum="0" Increment="100"
+                                           FormatString="{}{0:N0}" Width="220" HorizontalAlignment="Left"/>
+                        </StackPanel>
+
+                        <!-- Bậc thang -->
+                        <StackPanel Spacing="6" IsVisible="{Binding IsTiered}">
+                            <Grid ColumnDefinitions="60,170,150,150,40">
+                                <TextBlock Grid.Column="0" Text="Bậc" FontWeight="Medium" FontSize="13"/>
+                                <TextBlock Grid.Column="1" Text="Khoảng" FontWeight="Medium" FontSize="13"/>
+                                <TextBlock Grid.Column="2" FontWeight="Medium" FontSize="13">
+                                    <Run Text="Đến ("/>
+                                    <Run Text="{Binding UnitLabel}"/>
+                                    <Run Text=")"/>
+                                </TextBlock>
+                                <TextBlock Grid.Column="3" Text="Đơn giá (đ)" FontWeight="Medium" FontSize="13"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Tiers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TariffTierItem">
+                                        <Grid ColumnDefinitions="60,170,150,150,40" Margin="0,0,0,6">
+                                            <TextBlock Grid.Column="0" Text="{Binding TierNumber}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding RangeText}" VerticalAlignment="Center" FontSize="12"
+                                                       TextWrapping="Wrap" Margin="0,0,8,0"/>
+                                            <NumericUpDown Grid.Column="2" Value="{Binding ToUnit}" Minimum="0" Increment="10"
+                                                           FormatString="0.##" Margin="0,0,8,0"
+                                                           IsVisible="{Binding !IsLast}"/>
+                                            <TextBlock Grid.Column="2" Text="Không giới hạn" VerticalAlignment="Center" FontSize="12"
+                                                       Foreground="{DynamicResource SystemBaseMediumColor}"
+                                                       IsVisible="{Binding IsLast}"/>
+                                            <NumericUpDown Grid.Column="3" Value="{Binding UnitPrice}" Minimum="0" Increment="100"
+                                                           FormatString="{}{0:N0}" Margin="0,0,8,0"/>
+                                            <Button Grid.Column="4" Content="🗑️" ToolTip.Tip="Xóa bậc"
+                                                    Command="{Binding RemoveCommand}"
+                                                    Padding="6,4" FontSize="12"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="➕ Thêm bậc" Command="{Binding AddTierCommand}"/>
+                        </StackPanel>
+
+                        <!-- Thử tính tiền -->
+                        <Border BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="12">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="🧮 Thử tính với" VerticalAlignment="Center" FontWeight="Medium"/>
+                                    <NumericUpDown Value="{Binding TestUsage}" Minimum="0" Increment="10"
+                                                   FormatString="0.##" Width="140"/>
+                                    <TextBlock Text="{Binding UnitLabel}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding TestResult}" TextWrapping="Wrap" FontSize="13"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                    <Button Content="✅ Kích hoạt" Command="{Binding ActivateCommand}" Height="34"/>
+                    <Button Content="🗑️ Xóa biểu giá" Command="{Binding DeleteCommand}" Height="34"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                    <Button Content="Đóng"
+                            Command="{Binding CloseCommand}"
+                            Width="100"
+                            Height="34"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            CornerRadius="6"/>
+                    <Button Content="💾 Lưu biểu giá"
+                            Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Width="140"
+                            Height="34"
+                            Background="#0078D4"
+                            Foreground="White"
+                            FontWeight="SemiBold"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            CornerRadius="6"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -126,4 +126,41 @@ public class FileService : IFileService
         await stream.CopyToAsync(memoryStream);
         return memoryStream.ToArray();
     }
+
+    /// <inheritdoc/>
+    public async Task<OpenedFile?> OpenFileWithNameAsync(string title, string fileTypeLabel, string[] extensions)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            return await Dispatcher.UIThread.InvokeAsync(() => OpenFileWithNameAsync(title, fileTypeLabel, extensions));
+        }
+
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            await _dialogService.ShowMessageAsync("Lỗi", "Không tìm thấy cửa sổ chính để mở hộp thoại chọn file.");
+            return null;
+        }
+
+        var options = new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType(fileTypeLabel)
+                {
+                    Patterns = extensions.Select(ext => $"*.{ext.TrimStart('.')}").ToArray()
+                }
+            }
+        };
+
+        var files = await mainWindow.StorageProvider.OpenFilePickerAsync(options);
+        if (files == null || files.Count == 0) return null;
+
+        await using var stream = await files[0].OpenReadAsync();
+        using var memoryStream = new MemoryStream();
+        await stream.CopyToAsync(memoryStream);
+        return new OpenedFile(files[0].Name, memoryStream.ToArray());
+    }
 }

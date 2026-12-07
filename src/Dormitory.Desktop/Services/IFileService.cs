@@ -24,4 +24,20 @@ public interface IFileService
     /// <param name="extensions">Danh sách phần mở rộng hợp lệ (ví dụ: new[] { "bak", "db" })</param>
     /// <returns>Mảng byte nội dung tệp nếu chọn thành công, null nếu người dùng hủy</returns>
     Task<byte[]?> OpenFileAsync(string title, string[] extensions);
+
+    /// <summary>
+    /// Hiển thị hộp thoại chọn tệp và trả về cả tên tệp lẫn nội dung (dùng khi cần kiểm tra đuôi tệp, ví dụ nhập Excel)
+    /// </summary>
+    /// <param name="title">Tiêu đề hộp thoại mở tệp</param>
+    /// <param name="fileTypeLabel">Nhãn bộ lọc loại tệp (ví dụ: Tệp Excel)</param>
+    /// <param name="extensions">Danh sách phần mở rộng hợp lệ (ví dụ: new[] { "xlsx" })</param>
+    /// <returns>Tên tệp và nội dung nếu chọn thành công, null nếu người dùng hủy</returns>
+    Task<OpenedFile?> OpenFileWithNameAsync(string title, string fileTypeLabel, string[] extensions);
 }
+
+/// <summary>
+/// Tệp người dùng đã chọn: tên tệp (không kèm thư mục) và nội dung
+/// </summary>
+/// <param name="FileName">Tên tệp, ví dụ KTX_ChiSo_T11_2026.xlsx</param>
+/// <param name="Content">Nội dung nhị phân của tệp</param>
+public record OpenedFile(string FileName, byte[] Content);

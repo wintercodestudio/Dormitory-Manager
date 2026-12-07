@@ -1,0 +1,243 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Dormitory.Desktop.ViewModels"
+             xmlns:dto="using:Dormitory.Application.DTOs"
+             x:Class="Dormitory.Desktop.Views.UtilityManagementView"
+             x:DataType="vm:UtilityManagementViewModel"
+             x:Name="UtilityViewRoot">
+
+    <UserControl.Styles>
+        <!-- Dòng có tiêu thụ tăng đột biến được tô đỏ nhạt -->
+        <Style Selector="DataGridRow.anomaly">
+            <Setter Property="Background" Value="#FDE7E9"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24">
+        <!-- Tiêu đề và thao tác chung -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="⚡ Quản Lý Điện Nước" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="Ghi chỉ số công tơ theo kỳ, nhập hàng loạt từ Excel và quản lý biểu giá bậc thang"
+                           Foreground="{DynamicResource SystemBaseMediumColor}" FontSize="13"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Content="💲 Biểu giá" Command="{Binding ManageTariffsCommand}"/>
+                <Button Content="🔄 Làm mới" Command="{Binding LoadReadingsCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Thẻ KPI của kỳ đang xem -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,0,0,16">
+            <Border Grid.Column="0" Margin="0,0,8,0" Background="{DynamicResource SystemAltHighColor}"
+                    CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="🏠 Phòng đã ghi chỉ số" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding RecordedRooms}" FontSize="28" FontWeight="Bold" Foreground="#0078D4"/>
+                        <TextBlock Text="{Binding TotalRooms, StringFormat='/ {0}'}" FontSize="18" VerticalAlignment="Bottom"
+                                   Margin="0,0,0,4" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding PeriodLabel}" FontSize="12" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Margin="8,0,8,0" Background="{DynamicResource SystemAltHighColor}"
+                    CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="⚡ Tổng điện tiêu thụ" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    <TextBlock Text="{Binding TotalElectricUsage, StringFormat='{}{0:N0} kWh'}" FontSize="28" FontWeight="Bold" Foreground="#FFB900"/>
+                    <TextBlock Text="{Binding ActiveElectricTariffName}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Margin="8,0,8,0" Background="{DynamicResource SystemAltHighColor}"
+                    CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="💧 Tổng nước tiêu thụ" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    <TextBlock Text="{Binding TotalWaterUsage, StringFormat='{}{0:N0} m³'}" FontSize="28" FontWeight="Bold" Foreground="#0099BC"/>
+                    <TextBlock Text="{Binding ActiveWaterTariffName}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Margin="8,0,0,0" Background="{DynamicResource SystemAltHighColor}"
+                    CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="🚨 Tăng đột biến" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    <TextBlock Text="{Binding AnomalyCount}" FontSize="28" FontWeight="Bold" Foreground="#D13438"/>
+                    <TextBlock Text="{Binding BilledCount, StringFormat='Đã lập hóa đơn: {0} phòng'}" FontSize="12"
+                               Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" RowDefinitions="Auto,*">
+            <!-- Thanh công cụ: kỳ, bộ lọc và thao tác -->
+            <WrapPanel Grid.Row="0" Margin="0,0,0,12" VerticalAlignment="Center">
+                <TextBlock Text="Kỳ:" VerticalAlignment="Center" Margin="0,0,6,6" FontWeight="Medium"/>
+                <ComboBox ItemsSource="{Binding Months}"
+                          SelectedItem="{Binding SelectedMonth}"
+                          Width="80"
+                          Margin="0,0,6,6"/>
+                <ComboBox ItemsSource="{Binding Years}"
+                          SelectedItem="{Binding SelectedYear}"
+                          Width="100"
+                          Margin="0,0,12,6"/>
+
+                <TextBlock Text="Tòa:" VerticalAlignment="Center" Margin="0,0,6,6" FontWeight="Medium"/>
+                <ComboBox ItemsSource="{Binding Buildings}"
+                          SelectedItem="{Binding SelectedBuilding}"
+                          Width="130"
+                          Margin="0,0,12,6"/>
+
+                <CheckBox Content="Chỉ phòng tăng đột biến"
+                          IsChecked="{Binding AnomaliesOnly}"
+                          Margin="0,0,16,6"/>
+
+                <Button Content="➕ Ghi chỉ số"
+                        Command="{Binding AddReadingCommand}"
+                        Background="#0078D4"
+                        Foreground="White"
+                        FontWeight="SemiBold"
+                        Margin="0,0,10,6"/>
+                <Button Content="✏️ Sửa" Command="{Binding EditReadingCommand}" Margin="0,0,10,6"/>
+                <Button Content="🗑️ Xóa" Command="{Binding DeleteReadingCommand}" Margin="0,0,10,6"/>
+                <Button Content="📥 Tải mẫu Excel" Command="{Binding ExportTemplateCommand}" Margin="0,0,10,6"/>
+                <Button Content="📤 Nhập từ Excel" Command="{Binding ImportExcelCommand}" Margin="0,0,10,6"/>
+            </WrapPanel>
+
+            <Border Grid.Row="1" Background="{DynamicResource SystemAltHighColor}"
+                    CornerRadius="8" Padding="8" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
+                <Grid>
+                    <DataGrid x:Name="ReadingsGrid"
+                              ItemsSource="{Binding Readings}"
+                              SelectedItem="{Binding SelectedReading}"
+                              DoubleTapped="OnDataGridDoubleTapped"
+                              LoadingRow="OnLoadingRow"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              GridLinesVisibility="Horizontal"
+                              CanUserResizeColumns="True"
+                              BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Phòng / Tòa" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding RoomNumber, StringFormat='Phòng {0}'}" FontWeight="Medium"/>
+                                            <TextBlock Text="{Binding Building}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Điện cũ"
+                                                Binding="{Binding OldElectricIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Width="100"/>
+                            <DataGridTextColumn Header="Điện mới"
+                                                Binding="{Binding NewElectricIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Width="100"/>
+                            <DataGridTemplateColumn Header="Điện (kWh)" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ElectricUsage, StringFormat='{}{0:N0}'}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="⚠️" IsVisible="{Binding HasElectricAnomaly}"
+                                                       ToolTip.Tip="Điện tăng đột biến"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Nước cũ"
+                                                Binding="{Binding OldWaterIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Width="100"/>
+                            <DataGridTextColumn Header="Nước mới"
+                                                Binding="{Binding NewWaterIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Width="100"/>
+                            <DataGridTemplateColumn Header="Nước (m³)" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding WaterUsage, StringFormat='{}{0:N0}'}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="⚠️" IsVisible="{Binding HasWaterAnomaly}"
+                                                       ToolTip.Tip="Nước tăng đột biến"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Ghi chú / Cảnh báo" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding AnomalyNotes}"
+                                                       IsVisible="{Binding AnomalyNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       Foreground="#A80000" FontSize="12" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Note}"
+                                                       IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       FontSize="12" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Hóa đơn" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <Panel VerticalAlignment="Center">
+                                            <Border Background="#DFF6DD" BorderBrush="#107C41" BorderThickness="1"
+                                                    CornerRadius="10" Padding="8,3" HorizontalAlignment="Left"
+                                                    IsVisible="{Binding IsBilled}">
+                                                <TextBlock Text="{Binding BillCode, StringFormat='Đã lập {0}'}"
+                                                           Foreground="#107C41" FontSize="12" FontWeight="SemiBold"/>
+                                            </Border>
+                                            <Border Background="#F3F2F1" BorderBrush="#8A8886" BorderThickness="1"
+                                                    CornerRadius="10" Padding="8,3" HorizontalAlignment="Left"
+                                                    IsVisible="{Binding !IsBilled}">
+                                                <TextBlock Text="Chưa lập" Foreground="#605E5C" FontSize="12" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </Panel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Thao tác" Width="96">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="dto:MeterReadingDto">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                    IsVisible="{Binding !IsBilled}">
+                                            <Button Content="✏️"
+                                                    ToolTip.Tip="Sửa chỉ số"
+                                                    Click="OnEditRowClick"
+                                                    Padding="6,4" FontSize="12"/>
+                                            <Button Content="🗑️"
+                                                    ToolTip.Tip="Xóa chỉ số"
+                                                    Click="OnDeleteRowClick"
+                                                    Padding="6,4" FontSize="12"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Trạng thái rỗng -->
+                    <StackPanel IsVisible="{Binding IsEmpty}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                        <TextBlock Text="{Binding PeriodLabel, StringFormat='Chưa có chỉ số nào cho {0}.'}"
+                                   HorizontalAlignment="Center" FontSize="14"/>
+                        <TextBlock Text="Bấm &quot;Ghi chỉ số&quot; để nhập từng phòng hoặc &quot;Tải mẫu Excel&quot; để nhập cả tòa."
+                                   HorizontalAlignment="Center" FontSize="12"
+                                   Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

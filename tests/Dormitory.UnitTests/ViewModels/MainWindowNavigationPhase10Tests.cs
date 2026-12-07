@@ -40,6 +40,10 @@ public class MainWindowNavigationPhase10Tests
     private readonly IAttendanceService _attendanceService;
     private readonly IDialogService _dialogService;
     private readonly IFileService _fileService;
+    private readonly IMeterReadingService _meterReadingService;
+    private readonly IUtilityExcelService _utilityExcelService;
+    private readonly IUtilityTariffService _utilityTariffService;
+    private readonly ITariffCalculationService _tariffCalculationService;
 
     public MainWindowNavigationPhase10Tests()
     {
@@ -65,6 +69,13 @@ public class MainWindowNavigationPhase10Tests
         _attendanceService = Substitute.For<IAttendanceService>();
         _dialogService = Substitute.For<IDialogService>();
         _fileService = Substitute.For<IFileService>();
+        _meterReadingService = Substitute.For<IMeterReadingService>();
+        _utilityExcelService = Substitute.For<IUtilityExcelService>();
+        _utilityTariffService = Substitute.For<IUtilityTariffService>();
+        _tariffCalculationService = Substitute.For<ITariffCalculationService>();
+
+        _meterReadingService.GetReadingsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<bool>())
+            .Returns(Task.FromResult(new List<MeterReadingDto>()));
 
         // Cấu hình kết quả mặc định cho các dịch vụ
         _roomService.GetAllRoomsAsync(Arg.Any<string?>(), Arg.Any<RoomStatus?>())
@@ -115,6 +126,10 @@ public class MainWindowNavigationPhase10Tests
         services.AddSingleton(_attendanceService);
         services.AddSingleton(_dialogService);
         services.AddSingleton(_fileService);
+        services.AddSingleton(_meterReadingService);
+        services.AddSingleton(_utilityExcelService);
+        services.AddSingleton(_utilityTariffService);
+        services.AddSingleton(_tariffCalculationService);
 
         // ViewModels
         services.AddTransient<LoginViewModel>();
@@ -131,6 +146,7 @@ public class MainWindowNavigationPhase10Tests
         services.AddTransient<PaymentTransactionListViewModel>();
         services.AddTransient<VisitorListViewModel>();
         services.AddTransient<AttendanceTrackingViewModel>();
+        services.AddTransient<UtilityManagementViewModel>();
         services.AddTransient<MainWindowViewModel>();
 
         return services.BuildServiceProvider();
@@ -161,6 +177,7 @@ public class MainWindowNavigationPhase10Tests
             provider.GetRequiredService<PaymentTransactionListViewModel>(),
             visitorVm,
             attendanceVm,
+            provider.GetRequiredService<UtilityManagementViewModel>(),
             loginVm,
             session
         );
@@ -365,5 +382,22 @@ public class MainWindowNavigationPhase10Tests
         mainWindowVm.NavigateToReportsCommand.Should().NotBeNull();
         mainWindowVm.NavigateToSettingsCommand.Should().NotBeNull();
         mainWindowVm.LogoutCommand.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void NavigateToUtilities_ShouldShowUtilityScreenAndLoadReadings()
+    {
+        // Arrange
+        _userSession.IsAuthenticated.Returns(true);
+        var (mainWindowVm, _, _, _) = CreateMainWindowViewModelDirect(_userSession);
+
+        // Act
+        mainWindowVm.NavigateToUtilitiesCommand.Execute(null);
+
+        // Assert
+        mainWindowVm.CurrentView.Should().BeOfType<UtilityManagementViewModel>();
+        mainWindowVm.ActiveMenu.Should().Be("Utilities");
+        _meterReadingService.Received().GetReadingsAsync(
+            Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string?>(), Arg.Any<bool>());
     }
 }
