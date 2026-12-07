@@ -50,7 +50,7 @@ RID="osx-${ARCH}"
 DIST_DIR="$REPO_ROOT/dist/macos-${ARCH}"
 PUBLISH_DIR="$DIST_DIR/publish"
 APP_BUNDLE="$DIST_DIR/DormitoryManager.app"
-if [ "$GITHUB_REF_TYPE" = "tag" ] && [ -n "$GITHUB_REF_NAME" ]; then
+if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ -n "${GITHUB_REF_NAME:-}" ]; then
     VERSION="${GITHUB_REF_NAME#v}"
 fi
 VERSION="${VERSION:-2.6.0}"
