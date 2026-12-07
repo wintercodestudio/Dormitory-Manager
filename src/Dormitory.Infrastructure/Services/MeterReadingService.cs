@@ -69,6 +69,10 @@ public class MeterReadingService : IMeterReadingService
         ArgumentNullException.ThrowIfNull(request);
         MeterReadingRules.ValidatePeriod(request.Month, request.Year);
 
+        // Kiểm tra âm TRƯỚC khi làm tròn (ví dụ -0,004 làm tròn thành 0 nhưng vẫn là giá trị âm không hợp lệ)
+        var hasNegativeElectric = request.OldElectricIndex < 0 || request.NewElectricIndex < 0;
+        var hasNegativeWater = request.OldWaterIndex < 0 || request.NewWaterIndex < 0;
+
         var oldElectric = Math.Round(request.OldElectricIndex, 2, MidpointRounding.AwayFromZero);
         var newElectric = Math.Round(request.NewElectricIndex, 2, MidpointRounding.AwayFromZero);
         var oldWater = Math.Round(request.OldWaterIndex, 2, MidpointRounding.AwayFromZero);
@@ -76,7 +80,7 @@ public class MeterReadingService : IMeterReadingService
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
 
         var errors = new List<string>();
-        if (oldElectric < 0 || newElectric < 0)
+        if (hasNegativeElectric)
         {
             errors.Add("Chỉ số điện không được âm.");
         }
@@ -85,7 +89,7 @@ public class MeterReadingService : IMeterReadingService
             errors.Add($"Chỉ số điện mới ({MeterReadingRules.FormatNumber(newElectric)}) nhỏ hơn chỉ số cũ ({MeterReadingRules.FormatNumber(oldElectric)}).");
         }
 
-        if (oldWater < 0 || newWater < 0)
+        if (hasNegativeWater)
         {
             errors.Add("Chỉ số nước không được âm.");
         }
@@ -109,6 +113,12 @@ public class MeterReadingService : IMeterReadingService
 
         var reading = await _context.UtilityMeterReadings
             .FirstOrDefaultAsync(r => r.RoomId == request.RoomId && r.Month == request.Month && r.Year == request.Year);
+
+        if (reading != null)
+        {
+            // Bản ghi có thể đã được theo dõi từ trước với giá trị cũ → nạp lại để thấy BillId mới nhất
+            await _context.Entry(reading).ReloadAsync();
+        }
 
         if (reading?.BillId != null)
         {
@@ -156,6 +166,7 @@ public class MeterReadingService : IMeterReadingService
             return false;
         }
 
+        await _context.Entry(reading).ReloadAsync();
         if (reading.IsBilled)
         {
             throw new InvalidOperationException(AlreadyBilledMessage + ", không thể xóa bản ghi chỉ số.");

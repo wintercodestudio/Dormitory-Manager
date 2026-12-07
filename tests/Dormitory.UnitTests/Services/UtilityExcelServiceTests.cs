@@ -561,4 +561,82 @@ public class UtilityExcelServiceTests : IDisposable
         result.Failed.Should().Be(1);
         (await _context.UtilityMeterReadings.CountAsync()).Should().Be(0);
     }
+    // ===================== Kiểm tra lại khi lưu (góp ý Codex review PR #2) =====================
+
+    [Fact]
+    public async Task Commit_PreviousIndexChangedAfterPreview_ShouldRejectRow()
+    {
+        var room = await AddRoomAsync("P101");
+        await AddReadingAsync(room.Id, 10, 0, 100, 0, 10);
+
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 100, 150, 10, 15, null }));
+        preview.Rows.Single().IsValid.Should().BeTrue();
+
+        // Sau khi xem trước, chỉ số tháng 10 được sửa: chỉ số cũ của tháng 11 đổi từ 100 thành 140
+        using (var other = new DormitoryDbContext(_options))
+        {
+            var october = await other.UtilityMeterReadings.SingleAsync(r => r.Month == 10);
+            october.NewElectricIndex = 140;
+            await other.SaveChangesAsync();
+        }
+
+        var result = await _service.CommitImportAsync(preview);
+
+        result.Inserted.Should().Be(0);
+        result.Failed.Should().Be(1);
+        result.Errors.Single().Should().Contain("Chỉ số cũ đã thay đổi");
+        (await new DormitoryDbContext(_options).UtilityMeterReadings.CountAsync(r => r.Month == Month)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Commit_HistoryAddedAfterPreview_ShouldRejectRowWhoseOldIndexCameFromFile()
+    {
+        var room = await AddRoomAsync("P101");
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 0, 50, 0, 5, null }));
+
+        // Sau khi xem trước, kỳ trước mới được ghi với chỉ số cuối 80 (> chỉ số mới trong tệp)
+        using (var other = new DormitoryDbContext(_options))
+        {
+            other.UtilityMeterReadings.Add(new UtilityMeterReading
+            {
+                RoomId = room.Id, Month = 10, Year = Year, NewElectricIndex = 80, NewWaterIndex = 8
+            });
+            await other.SaveChangesAsync();
+        }
+
+        var result = await _service.CommitImportAsync(preview);
+
+        result.Failed.Should().Be(1);
+        result.Errors.Single().Should().Contain("Chỉ số cũ đã thay đổi");
+    }
+
+    [Fact]
+    public async Task Commit_ReadingBilledByAnotherContextWhileTracked_ShouldRejectAndKeepData()
+    {
+        var room = await AddRoomAsync("P101");
+        await AddReadingAsync(room.Id, Month, 0, 5, 0, 1);
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 0, 10, 0, 1, null }));
+        _ = await _context.UtilityMeterReadings.SingleAsync(); // _context đang theo dõi bản ghi chưa lập hóa đơn
+
+        using (var other = new DormitoryDbContext(_options))
+        {
+            var bill = new Bill
+            {
+                BillCode = "HD-202611-P101", RoomId = room.Id, Month = Month, Year = Year,
+                NewElectricIndex = 5, NewWaterIndex = 1, DueDate = new DateTime(Year, Month, 10)
+            };
+            other.Bills.Add(bill);
+            await other.SaveChangesAsync();
+            var reading = await other.UtilityMeterReadings.SingleAsync();
+            reading.BillId = bill.Id;
+            await other.SaveChangesAsync();
+        }
+
+        var result = await _service.CommitImportAsync(preview);
+
+        result.Failed.Should().Be(1);
+        result.Errors.Single().Should().Contain("đã được lập hóa đơn");
+        using var fresh = new DormitoryDbContext(_options);
+        (await fresh.UtilityMeterReadings.SingleAsync()).NewElectricIndex.Should().Be(5);
+    }
 }

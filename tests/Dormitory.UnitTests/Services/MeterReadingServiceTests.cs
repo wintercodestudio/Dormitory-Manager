@@ -398,4 +398,50 @@ public class MeterReadingServiceTests : IDisposable
     {
         (await _service.DeleteReadingAsync(4242)).Should().BeFalse();
     }
+    // ===================== Góp ý Codex review PR #2 =====================
+
+    [Theory]
+    [InlineData(-0.004, 0, 0, 0)]
+    [InlineData(0, -0.004, 0, 0)]
+    [InlineData(0, 0, -0.004, 0)]
+    [InlineData(0, 0, 0, -0.004)]
+    public async Task Upsert_TinyNegativeIndex_ShouldBeRejectedBeforeRounding(
+        double oldE, double newE, double oldW, double newW)
+    {
+        var room = await AddRoomAsync("P601");
+
+        var act = () => _service.UpsertReadingAsync(Request(room.Id, (decimal)oldE, (decimal)newE, (decimal)oldW, (decimal)newW));
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*không được âm*");
+    }
+
+    [Fact]
+    public async Task Upsert_ReadingBilledByAnotherContextWhileTracked_ShouldThrow()
+    {
+        var room = await AddRoomAsync("P602");
+        await _service.UpsertReadingAsync(Request(room.Id, 0, 10)); // _context đang theo dõi bản ghi
+
+        using (var other = new DormitoryDbContext(_options))
+        {
+            var bill = new Bill
+            {
+                BillCode = "HD-202611-P602", RoomId = room.Id, Month = 11, Year = 2026,
+                NewElectricIndex = 10, DueDate = new DateTime(2026, 11, 10)
+            };
+            other.Bills.Add(bill);
+            await other.SaveChangesAsync();
+            (await other.UtilityMeterReadings.SingleAsync()).BillId = bill.Id;
+            await other.SaveChangesAsync();
+        }
+
+        var upsert = () => _service.UpsertReadingAsync(Request(room.Id, 0, 99));
+        await upsert.Should().ThrowAsync<InvalidOperationException>();
+
+        var id = (await new DormitoryDbContext(_options).UtilityMeterReadings.SingleAsync()).Id;
+        var delete = () => _service.DeleteReadingAsync(id);
+        await delete.Should().ThrowAsync<InvalidOperationException>();
+
+        using var fresh = new DormitoryDbContext(_options);
+        (await fresh.UtilityMeterReadings.SingleAsync()).NewElectricIndex.Should().Be(10);
+    }
 }

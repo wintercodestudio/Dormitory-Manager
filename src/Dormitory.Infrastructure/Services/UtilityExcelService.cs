@@ -216,6 +216,14 @@ public class UtilityExcelService : IUtilityExcelService
         var existingReadings = await _context.UtilityMeterReadings
             .Where(r => r.Month == month && r.Year == year && roomIds.Contains(r.RoomId))
             .ToDictionaryAsync(r => r.RoomId);
+
+        // Context có thể đang theo dõi bản ghi cũ (giá trị cache): nạp lại từ CSDL để thấy BillId mới nhất
+        foreach (var tracked in existingReadings.Values)
+        {
+            await _context.Entry(tracked).ReloadAsync();
+        }
+
+        var previous = await MeterReadingRules.LoadPreviousIndicesAsync(_context, month, year, roomIds);
         var history = await MeterReadingRules.LoadHistoryAsync(_context, roomIds, month, year);
 
         var seen = new HashSet<int>();
@@ -225,7 +233,7 @@ public class UtilityExcelService : IUtilityExcelService
         foreach (var row in candidates)
         {
             // Kiểm tra lại: dữ liệu có thể đã đổi từ lúc xem trước (ví dụ phòng vừa được lập hóa đơn)
-            var error = RecheckRow(row, existingRoomIds, existingReadings, seen);
+            var error = RecheckRow(row, existingRoomIds, existingReadings, previous, seen);
             if (error != null)
             {
                 result.Failed++;
@@ -587,6 +595,7 @@ public class UtilityExcelService : IUtilityExcelService
         MeterReadingImportRow row,
         HashSet<int> existingRoomIds,
         Dictionary<int, UtilityMeterReading> existingReadings,
+        Dictionary<int, PreviousMeterIndex> previous,
         HashSet<int> seen)
     {
         if (row.RoomId is not { } roomId || !existingRoomIds.Contains(roomId))
@@ -613,6 +622,13 @@ public class UtilityExcelService : IUtilityExcelService
         if (existingReadings.TryGetValue(roomId, out var current) && current.BillId.HasValue)
         {
             return MeterReadingService.AlreadyBilledMessage + ".";
+        }
+
+        // Chỉ số cũ của hệ thống có thể đã đổi sau khi xem trước (sửa / ghi thêm kỳ trước)
+        if (previous.TryGetValue(roomId, out var system) && system.Source != MeterIndexSource.None &&
+            ((system.ElectricIndex ?? 0) != oldElectric || (system.WaterIndex ?? 0) != oldWater))
+        {
+            return "Chỉ số cũ đã thay đổi từ lúc xem trước, hãy xem trước lại tệp.";
         }
 
         return null;
