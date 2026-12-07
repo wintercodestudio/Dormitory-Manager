@@ -24,7 +24,7 @@ fi
 
 RID="${1:-linux-x64}"
 DIST_DIR="$REPO_ROOT/dist/linux-x64"
-if [ -n "$GITHUB_REF_NAME" ]; then
+if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [ -n "${GITHUB_REF_NAME:-}" ]; then
     VERSION="${GITHUB_REF_NAME#v}"
 fi
 VERSION="${VERSION:-2.6.0}"

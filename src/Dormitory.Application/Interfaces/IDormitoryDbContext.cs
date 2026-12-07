@@ -20,6 +20,9 @@ public interface IDormitoryDbContext
     DbSet<PaymentTransaction> PaymentTransactions { get; }
     DbSet<VisitorLog> VisitorLogs { get; }
     DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<UtilityTariff> UtilityTariffs { get; }
+    DbSet<TariffTier> TariffTiers { get; }
+    DbSet<UtilityMeterReading> UtilityMeterReadings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

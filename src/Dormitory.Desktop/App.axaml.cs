@@ -20,6 +20,12 @@ public partial class App : Avalonia.Application
 {
     public IServiceProvider? Services { get; private set; }
 
+    /// <summary>
+    /// Bỏ qua các tác vụ khởi động có tác dụng phụ (seed/nâng cấp CSDL thật, bật Webhook Listener).
+    /// Bộ kiểm thử E2E headless đặt cờ này để không ghi vào CSDL thật của người dùng.
+    /// </summary>
+    public static bool SkipStartupTasks { get; set; }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -98,6 +104,12 @@ public partial class App : Avalonia.Application
         services.AddTransient<MainWindow>();
 
         Services = services.BuildServiceProvider();
+
+        if (SkipStartupTasks)
+        {
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
 
         // Tự động seed dữ liệu mẫu ban đầu
         try
