@@ -639,4 +639,26 @@ public class UtilityExcelServiceTests : IDisposable
         using var fresh = new DormitoryDbContext(_options);
         (await fresh.UtilityMeterReadings.SingleAsync()).NewElectricIndex.Should().Be(5);
     }
+    [Fact]
+    public async Task Commit_HistoryDeletedAfterPreview_ShouldRejectRow()
+    {
+        var room = await AddRoomAsync("P101");
+        await AddReadingAsync(room.Id, 10, 0, 100, 0, 10);
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 0, 150, 0, 15, null }));
+        preview.Rows.Single().OldElectricIndex.Should().Be(100);
+        preview.Rows.Single().OldIndexSource.Should().Be(MeterIndexSource.PreviousReading);
+
+        // Sau khi xem trước, bản ghi lịch sử duy nhất bị xóa (không có hóa đơn dự phòng) → nguồn về None
+        using (var other = new DormitoryDbContext(_options))
+        {
+            other.UtilityMeterReadings.Remove(await other.UtilityMeterReadings.SingleAsync());
+            await other.SaveChangesAsync();
+        }
+
+        var result = await _service.CommitImportAsync(preview);
+
+        result.Failed.Should().Be(1);
+        result.Errors.Single().Should().Contain("Chỉ số cũ đã thay đổi");
+        (await new DormitoryDbContext(_options).UtilityMeterReadings.CountAsync()).Should().Be(0);
+    }
 }

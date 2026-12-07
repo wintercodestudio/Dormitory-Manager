@@ -179,6 +179,11 @@ public class MeterReadingImportRow
     public decimal? OldWaterIndex { get; set; }
     public decimal? NewWaterIndex { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>
+    /// Nguồn chỉ số cũ lúc xem trước (hệ thống hay tệp). Khi lưu, nguồn / giá trị hệ thống khác đi → từ chối dòng
+    /// </summary>
+    public MeterIndexSource OldIndexSource { get; set; }
     public bool HasElectricAnomaly { get; set; }
     public bool HasWaterAnomaly { get; set; }
     public string? AnomalyNotes { get; set; }

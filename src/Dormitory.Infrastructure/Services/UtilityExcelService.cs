@@ -497,6 +497,7 @@ public class UtilityExcelService : IUtilityExcelService
 
             // 4) Chỉ số cũ: ưu tiên giá trị hệ thống
             previous.TryGetValue(room.Id, out var systemIndex);
+            row.OldIndexSource = systemIndex?.Source ?? MeterIndexSource.None;
             row.OldElectricIndex = ResolveOldIndex(row, "Điện", row.OldElectricIndex, systemIndex?.ElectricIndex, systemIndex?.Source);
             row.OldWaterIndex = ResolveOldIndex(row, "Nước", row.OldWaterIndex, systemIndex?.WaterIndex, systemIndex?.Source);
 
@@ -624,9 +625,13 @@ public class UtilityExcelService : IUtilityExcelService
             return MeterReadingService.AlreadyBilledMessage + ".";
         }
 
-        // Chỉ số cũ của hệ thống có thể đã đổi sau khi xem trước (sửa / ghi thêm kỳ trước)
-        if (previous.TryGetValue(roomId, out var system) && system.Source != MeterIndexSource.None &&
-            ((system.ElectricIndex ?? 0) != oldElectric || (system.WaterIndex ?? 0) != oldWater))
+        // Chỉ số cũ của hệ thống có thể đã đổi sau khi xem trước (sửa / ghi thêm / xóa kỳ trước).
+        // Lúc xem trước có nguồn hệ thống mà nay không còn → không suy lại được giá trị trong tệp, phải xem trước lại
+        var currentSource = previous.TryGetValue(roomId, out var system) ? system.Source : MeterIndexSource.None;
+        var historyRemoved = row.OldIndexSource != MeterIndexSource.None && currentSource == MeterIndexSource.None;
+        var valueChanged = currentSource != MeterIndexSource.None &&
+                           ((system!.ElectricIndex ?? 0) != oldElectric || (system.WaterIndex ?? 0) != oldWater);
+        if (historyRemoved || valueChanged)
         {
             return "Chỉ số cũ đã thay đổi từ lúc xem trước, hãy xem trước lại tệp.";
         }
