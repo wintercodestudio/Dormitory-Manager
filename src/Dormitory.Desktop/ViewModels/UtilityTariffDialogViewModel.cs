@@ -125,6 +125,7 @@ public partial class UtilityTariffDialogViewModel : ViewModelBase
     private string? _statusMessage;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     private bool _isBusy;
 
     public UtilityTariffDialogViewModel(
@@ -281,9 +282,10 @@ public partial class UtilityTariffDialogViewModel : ViewModelBase
     [RelayCommand]
     public void RemoveTier(TariffTierItem? tier)
     {
-        if (tier != null && Tiers.Count > 1)
+        if (tier != null && Tiers.Count > 1 && Tiers.Remove(tier))
         {
-            Tiers.Remove(tier);
+            tier.PropertyChanged -= OnTierPropertyChanged;
+            tier.RemoveAction = null;
         }
     }
 
@@ -292,6 +294,7 @@ public partial class UtilityTariffDialogViewModel : ViewModelBase
         foreach (var tier in Tiers)
         {
             tier.PropertyChanged -= OnTierPropertyChanged;
+            tier.RemoveAction = null;
         }
 
         // Thêm cả loạt rồi mới nối bậc một lần: nối giữa chừng sẽ coi từng bậc là bậc cuối và xóa cận trên
@@ -414,7 +417,7 @@ public partial class UtilityTariffDialogViewModel : ViewModelBase
     /// <summary>
     /// Lưu biểu giá (tạo mới chưa kích hoạt, hoặc cập nhật)
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     public async Task SaveAsync()
     {
         ErrorMessage = null;
@@ -493,6 +496,8 @@ public partial class UtilityTariffDialogViewModel : ViewModelBase
             ErrorMessage = ex.Message;
         }
     }
+
+    private bool CanSave() => !IsBusy;
 
     private bool CanActivate() => EditId != null && !EditingIsActive;
 

@@ -47,7 +47,7 @@
                     CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBlock Text="⚡ Tổng điện tiêu thụ" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
-                    <TextBlock Text="{Binding TotalElectricUsage, StringFormat='{}{0:N0} kWh'}" FontSize="28" FontWeight="Bold" Foreground="#FFB900"/>
+                    <TextBlock Text="{Binding TotalElectricUsage, StringFormat='{}{0:#,##0.##} kWh'}" FontSize="28" FontWeight="Bold" Foreground="#FFB900"/>
                     <TextBlock Text="{Binding ActiveElectricTariffName}" FontSize="12" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource SystemBaseMediumColor}"/>
                 </StackPanel>
@@ -57,7 +57,7 @@
                     CornerRadius="8" Padding="16" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="6">
                     <TextBlock Text="💧 Tổng nước tiêu thụ" FontSize="13" Foreground="{DynamicResource SystemBaseMediumColor}"/>
-                    <TextBlock Text="{Binding TotalWaterUsage, StringFormat='{}{0:N0} m³'}" FontSize="28" FontWeight="Bold" Foreground="#0099BC"/>
+                    <TextBlock Text="{Binding TotalWaterUsage, StringFormat='{}{0:#,##0.##} m³'}" FontSize="28" FontWeight="Bold" Foreground="#0099BC"/>
                     <TextBlock Text="{Binding ActiveWaterTariffName}" FontSize="12" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource SystemBaseMediumColor}"/>
                 </StackPanel>
@@ -137,16 +137,16 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn Header="Điện cũ"
-                                                Binding="{Binding OldElectricIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Binding="{Binding OldElectricIndex, Mode=OneWay, StringFormat='{}{0:#,##0.##}'}"
                                                 Width="100"/>
                             <DataGridTextColumn Header="Điện mới"
-                                                Binding="{Binding NewElectricIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Binding="{Binding NewElectricIndex, Mode=OneWay, StringFormat='{}{0:#,##0.##}'}"
                                                 Width="100"/>
                             <DataGridTemplateColumn Header="Điện (kWh)" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="dto:MeterReadingDto">
                                         <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding ElectricUsage, StringFormat='{}{0:N0}'}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ElectricUsage, StringFormat='{}{0:#,##0.##}'}" FontWeight="SemiBold"/>
                                             <TextBlock Text="⚠️" IsVisible="{Binding HasElectricAnomaly}"
                                                        ToolTip.Tip="Điện tăng đột biến"/>
                                         </StackPanel>
@@ -155,16 +155,16 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn Header="Nước cũ"
-                                                Binding="{Binding OldWaterIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Binding="{Binding OldWaterIndex, Mode=OneWay, StringFormat='{}{0:#,##0.##}'}"
                                                 Width="100"/>
                             <DataGridTextColumn Header="Nước mới"
-                                                Binding="{Binding NewWaterIndex, Mode=OneWay, StringFormat='{}{0:N0}'}"
+                                                Binding="{Binding NewWaterIndex, Mode=OneWay, StringFormat='{}{0:#,##0.##}'}"
                                                 Width="100"/>
                             <DataGridTemplateColumn Header="Nước (m³)" Width="100">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="dto:MeterReadingDto">
                                         <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding WaterUsage, StringFormat='{}{0:N0}'}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding WaterUsage, StringFormat='{}{0:#,##0.##}'}" FontWeight="SemiBold"/>
                                             <TextBlock Text="⚠️" IsVisible="{Binding HasWaterAnomaly}"
                                                        ToolTip.Tip="Nước tăng đột biến"/>
                                         </StackPanel>

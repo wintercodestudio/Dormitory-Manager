@@ -393,7 +393,8 @@ public partial class UtilityManagementViewModel : ViewModelBase
         }
     }
 
-    private bool CanModifySelected() => SelectedReading != null;
+    // Chỉ số đã lập hóa đơn không sửa / xóa được: tắt luôn nút trên thanh công cụ
+    private bool CanModifySelected() => SelectedReading is { IsBilled: false };
 
     /// <summary>
     /// Mở hộp thoại quản lý biểu giá điện nước

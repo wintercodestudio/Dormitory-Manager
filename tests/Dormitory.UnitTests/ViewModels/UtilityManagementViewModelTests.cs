@@ -242,4 +242,15 @@ public class UtilityManagementViewModelTests
 
         _dialogService.Verify(d => d.ShowMessageAsync("Tệp trống", It.IsAny<string>()), Times.Once);
     }
+
+    [Fact]
+    public void ToolbarEditDelete_ShouldBeDisabledForBilledReading()
+    {
+        var vm = Create();
+
+        vm.SelectedReading = PeriodReadings[2];
+
+        vm.EditReadingCommand.CanExecute(null).Should().BeFalse();
+        vm.DeleteReadingCommand.CanExecute(null).Should().BeFalse();
+    }
 }

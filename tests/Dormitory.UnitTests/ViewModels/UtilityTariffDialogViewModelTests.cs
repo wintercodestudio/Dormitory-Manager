@@ -252,4 +252,44 @@ public class UtilityTariffDialogViewModelTests
         vm.UnitLabel.Should().Be("m³");
         vm.TestResult.Should().Be("10 m³ = 150.000 đ");
     }
+
+    [Fact]
+    public async Task Delete_Confirmed_ShouldDeleteAndReload()
+    {
+        _dialogService.Setup(d => d.ShowConfirmAsync(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
+        _tariffService.Setup(s => s.DeleteTariffAsync(2)).ReturnsAsync(true);
+        var vm = Create(FlatWater());
+        await vm.LoadTariffsAsync();
+
+        await vm.DeleteAsync();
+
+        _tariffService.Verify(s => s.DeleteTariffAsync(2), Times.Once);
+        _tariffService.Verify(s => s.GetTariffsAsync(null), Times.Exactly(2));
+        vm.StatusMessage.Should().Be("Đã xóa biểu giá.");
+    }
+
+    [Fact]
+    public async Task RemovedTier_ShouldBeDetachedFromDialog()
+    {
+        var vm = Create(TieredElectric());
+        await vm.LoadTariffsAsync();
+        var removed = vm.Tiers[1];
+        vm.RemoveTier(removed);
+        var fromBefore = vm.Tiers[1].FromUnit;
+
+        removed.ToUnit = 999;
+
+        vm.Tiers[1].FromUnit.Should().Be(fromBefore, "bậc đã xóa không được kích hoạt nối bậc nữa");
+        removed.RemoveAction.Should().BeNull();
+    }
+
+    [Fact]
+    public void SaveCommand_ShouldBeDisabledWhileBusy()
+    {
+        var vm = Create();
+
+        vm.IsBusy = true;
+
+        vm.SaveCommand.CanExecute(null).Should().BeFalse();
+    }
 }
