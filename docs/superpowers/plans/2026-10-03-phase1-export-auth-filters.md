@@ -8,7 +8,7 @@
 
 **Tech Stack:** C# 12, .NET 8 LTS, Avalonia UI 11.2, ClosedXML 0.104, CommunityToolkit.Mvvm 8.4, Entity Framework Core 8, xUnit, FluentAssertions.
 
-**Spec:** [docs/spec-modernization.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/spec-modernization.md)
+**Spec:** [docs/spec-modernization.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/spec-modernization.md)
 
 ## Global Constraints
 
