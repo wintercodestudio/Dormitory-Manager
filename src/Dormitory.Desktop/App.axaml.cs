@@ -72,6 +72,10 @@ public partial class App : Avalonia.Application
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
         services.AddScoped<IVisitorService, VisitorService>();
         services.AddScoped<IAttendanceService, AttendanceService>();
+        services.AddSingleton<ITariffCalculationService, TariffCalculationService>();
+        services.AddScoped<IUtilityTariffService, UtilityTariffService>();
+        services.AddScoped<IMeterReadingService, MeterReadingService>();
+        services.AddScoped<IUtilityExcelService, UtilityExcelService>();
         services.AddSingleton<IPaymentNotificationService, PaymentNotificationService>();
         services.AddSingleton<IWebhookListenerService, WebhookListenerService>();
         services.AddSingleton<IDialogService, DialogService>();
@@ -98,6 +102,7 @@ public partial class App : Avalonia.Application
         services.AddTransient<VisitorListViewModel>();
         services.AddTransient<VisitorCheckInDialogViewModel>();
         services.AddTransient<AttendanceTrackingViewModel>();
+        services.AddTransient<UtilityManagementViewModel>();
         services.AddTransient<MainWindowViewModel>();
 
         // 4. Cấu hình Views

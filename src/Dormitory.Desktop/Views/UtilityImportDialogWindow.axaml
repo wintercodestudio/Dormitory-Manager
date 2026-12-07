@@ -1,0 +1,119 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Dormitory.Desktop.ViewModels"
+        x:Class="Dormitory.Desktop.Views.UtilityImportDialogWindow"
+        x:DataType="vm:UtilityImportDialogViewModel"
+        Title="{Binding DialogTitle}"
+        Width="980"
+        Height="640"
+        MinWidth="760"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <Border Padding="24" Background="{DynamicResource SystemAltHighColor}">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+            <StackPanel Grid.Row="0" Margin="0,0,0,12" Spacing="2">
+                <TextBlock Text="{Binding DialogTitle}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="Kiểm tra kết quả đọc tệp trước khi lưu. Dòng lỗi sẽ không được lưu."
+                           Foreground="{DynamicResource SystemBaseMediumColor}" FontSize="13"/>
+            </StackPanel>
+
+            <!-- Tóm tắt số dòng -->
+            <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+                <Border Background="#DFF6DD" CornerRadius="10" Padding="10,4" Margin="0,0,8,4">
+                    <TextBlock Text="{Binding ValidCount, StringFormat='Hợp lệ: {0}'}" Foreground="#107C41" FontWeight="SemiBold"/>
+                </Border>
+                <Border Background="#FDE7E9" CornerRadius="10" Padding="10,4" Margin="0,0,8,4">
+                    <TextBlock Text="{Binding ErrorCount, StringFormat='Lỗi: {0}'}" Foreground="#A80000" FontWeight="SemiBold"/>
+                </Border>
+                <Border Background="#FDE7E9" CornerRadius="10" Padding="10,4" Margin="0,0,8,4">
+                    <TextBlock Text="{Binding AnomalyCount, StringFormat='Đột biến: {0}'}" Foreground="#C50F1F" FontWeight="SemiBold"/>
+                </Border>
+                <Border Background="#FFF4CE" CornerRadius="10" Padding="10,4" Margin="0,0,8,4">
+                    <TextBlock Text="{Binding WarningCount, StringFormat='Cảnh báo: {0}'}" Foreground="#8A5300" FontWeight="SemiBold"/>
+                </Border>
+                <Border Background="#F3F2F1" CornerRadius="10" Padding="10,4" Margin="0,0,16,4">
+                    <TextBlock Text="{Binding SkippedCount, StringFormat='Bỏ qua: {0}'}" Foreground="#605E5C" FontWeight="SemiBold"/>
+                </Border>
+                <CheckBox Content="Chỉ hiện dòng cần chú ý" IsChecked="{Binding ShowProblemsOnly}" Margin="0,0,0,4"/>
+            </WrapPanel>
+
+            <Border Grid.Row="2"
+                    Background="#FDE7E9"
+                    BorderBrush="#D13438"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10"
+                    Margin="0,0,0,12"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#A80000" FontSize="13" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Grid.Row="3" BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="4">
+                <DataGrid ItemsSource="{Binding Rows}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          GridLinesVisibility="Horizontal"
+                          CanUserResizeColumns="True"
+                          BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Dòng" Binding="{Binding RowNumber, Mode=OneWay}" Width="70"/>
+                        <DataGridTextColumn Header="Phòng" Binding="{Binding RoomText, Mode=OneWay}" Width="170"/>
+                        <DataGridTextColumn Header="Điện (cũ → mới)" Binding="{Binding ElectricText, Mode=OneWay}" Width="140"/>
+                        <DataGridTextColumn Header="Nước (cũ → mới)" Binding="{Binding WaterText, Mode=OneWay}" Width="145"/>
+                        <DataGridTemplateColumn Header="Trạng thái" Width="105">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:MeterReadingImportRowItem">
+                                    <Border Background="{Binding StateBackground}"
+                                            CornerRadius="10"
+                                            Padding="8,3"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StateText}"
+                                                   Foreground="{Binding StateForeground}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Chi tiết" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:MeterReadingImportRowItem">
+                                    <TextBlock Text="{Binding MessageText}" TextWrapping="Wrap" FontSize="12"
+                                               VerticalAlignment="Center" Margin="0,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+                <TextBlock Grid.Column="0" Text="{Binding CommitHint}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" FontSize="13" Margin="0,0,12,0"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                    <Button Content="❌ Hủy bỏ"
+                            Command="{Binding CancelCommand}"
+                            Width="100"
+                            Height="34"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            CornerRadius="6"/>
+                    <Button Content="💾 Lưu các dòng hợp lệ"
+                            Command="{Binding CommitCommand}"
+                            Height="34"
+                            Padding="16,0"
+                            Background="#0078D4"
+                            Foreground="White"
+                            FontWeight="SemiBold"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            CornerRadius="6"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

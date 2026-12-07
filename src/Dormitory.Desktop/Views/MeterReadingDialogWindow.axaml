@@ -1,0 +1,165 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Dormitory.Desktop.ViewModels"
+        xmlns:dto="using:Dormitory.Application.DTOs"
+        x:Class="Dormitory.Desktop.Views.MeterReadingDialogWindow"
+        x:DataType="vm:MeterReadingDialogViewModel"
+        Title="{Binding DialogTitle}"
+        Width="560"
+        Height="600"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False">
+
+    <Border Padding="24" Background="{DynamicResource SystemAltHighColor}">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                <TextBlock Text="{Binding DialogTitle}" FontSize="18" FontWeight="Bold"/>
+                <TextBlock Text="Nhập chỉ số đang hiển thị trên công tơ điện và đồng hồ nước của phòng"
+                           Foreground="{DynamicResource SystemBaseMediumColor}"
+                           FontSize="13"/>
+            </StackPanel>
+
+            <!-- Lỗi chặn lưu -->
+            <Border Grid.Row="1"
+                    Background="#FDE7E9"
+                    BorderBrush="#D13438"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10"
+                    Margin="0,0,0,14"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="⚠️" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#A80000"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="2">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4" IsVisible="{Binding CanChooseRoom}">
+                        <TextBlock Text="Phòng *" FontWeight="Medium" FontSize="13"/>
+                        <ComboBox x:Name="RoomComboBox"
+                                  ItemsSource="{Binding Rooms}"
+                                  SelectedItem="{Binding SelectedRoom}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="-- Chọn phòng --">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="dto:RoomDto">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding RoomNumber, StringFormat='Phòng {0}'}" FontWeight="Medium"/>
+                                        <TextBlock Text="{Binding Building, StringFormat='- {0}'}" Foreground="{DynamicResource SystemBaseMediumColor}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding OldIndexSourceText}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource SystemBaseMediumColor}"/>
+
+                    <!-- Điện -->
+                    <Border BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="⚡ Điện (kWh)" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding ElectricUsageText, StringFormat='Tiêu thụ: {0}'}"
+                                           FontWeight="SemiBold" Foreground="#0078D4"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Chỉ số cũ *" FontSize="13"/>
+                                    <NumericUpDown Value="{Binding OldElectricIndex}" Minimum="0" Increment="1"
+                                                   FormatString="0.##" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="Chỉ số mới *" FontSize="13"/>
+                                    <NumericUpDown x:Name="NewElectricInput"
+                                                   Value="{Binding NewElectricIndex}" Minimum="0" Increment="1"
+                                                   FormatString="0.##" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Nước -->
+                    <Border BorderBrush="{DynamicResource SystemControlTransientBorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="💧 Nước (m³)" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding WaterUsageText, StringFormat='Tiêu thụ: {0}'}"
+                                           FontWeight="SemiBold" Foreground="#0099BC"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="Chỉ số cũ *" FontSize="13"/>
+                                    <NumericUpDown Value="{Binding OldWaterIndex}" Minimum="0" Increment="1"
+                                                   FormatString="0.##" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="Chỉ số mới *" FontSize="13"/>
+                                    <NumericUpDown Value="{Binding NewWaterIndex}" Minimum="0" Increment="1"
+                                                   FormatString="0.##" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Cảnh báo không chặn lưu -->
+                    <Border Background="#FFF4CE"
+                            BorderBrush="#C19C00"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="10"
+                            IsVisible="{Binding WarningMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding WarningMessage}"
+                                   Foreground="#8A5300"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"/>
+                    </Border>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ghi chú" FontWeight="Medium" FontSize="13"/>
+                        <TextBox Text="{Binding Note}"
+                                 AcceptsReturn="True"
+                                 Height="56"
+                                 TextWrapping="Wrap"
+                                 Watermark="VD: Thay công tơ mới, chỉ số đầu 0..."/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="3"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="12"
+                        Margin="0,16,0,0">
+                <Button Content="❌ Hủy bỏ"
+                        Command="{Binding CancelCommand}"
+                        Width="100"
+                        Height="34"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        CornerRadius="6"/>
+                <Button Content="💾 Lưu chỉ số"
+                        Command="{Binding SaveCommand}"
+                        Width="140"
+                        Height="34"
+                        Background="#0078D4"
+                        Foreground="White"
+                        FontWeight="SemiBold"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        CornerRadius="6"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

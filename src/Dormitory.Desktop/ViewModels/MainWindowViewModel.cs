@@ -23,6 +23,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly PaymentTransactionListViewModel _transactionListVm;
     private readonly VisitorListViewModel _visitorListVm;
     private readonly AttendanceTrackingViewModel _attendanceTrackingVm;
+    private readonly UtilityManagementViewModel _utilityManagementVm;
     private readonly IUserSession _userSession;
 
     public LoginViewModel LoginVm { get; }
@@ -59,6 +60,7 @@ public partial class MainWindowViewModel : ViewModelBase
         PaymentTransactionListViewModel transactionListVm,
         VisitorListViewModel visitorListVm,
         AttendanceTrackingViewModel attendanceTrackingVm,
+        UtilityManagementViewModel utilityManagementVm,
         LoginViewModel loginVm,
         IUserSession userSession)
     {
@@ -75,6 +77,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _transactionListVm = transactionListVm;
         _visitorListVm = visitorListVm;
         _attendanceTrackingVm = attendanceTrackingVm;
+        _utilityManagementVm = utilityManagementVm;
         LoginVm = loginVm;
         _userSession = userSession;
 
@@ -103,6 +106,7 @@ public partial class MainWindowViewModel : ViewModelBase
         NavigateToStudentsCommand = new RelayCommand(NavigateToStudents);
         NavigateToContractsCommand = new RelayCommand(NavigateToContracts);
         NavigateToBillsCommand = new RelayCommand(NavigateToBills);
+        NavigateToUtilitiesCommand = new RelayCommand(NavigateToUtilities);
         NavigateToTransactionsCommand = new RelayCommand(NavigateToTransactions);
         NavigateToEmployeesCommand = new RelayCommand(NavigateToEmployees);
         NavigateToViolationsCommand = new RelayCommand(NavigateToViolations);
@@ -119,6 +123,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public IRelayCommand NavigateToStudentsCommand { get; }
     public IRelayCommand NavigateToContractsCommand { get; }
     public IRelayCommand NavigateToBillsCommand { get; }
+    public IRelayCommand NavigateToUtilitiesCommand { get; }
     public IRelayCommand NavigateToTransactionsCommand { get; }
     public IRelayCommand NavigateToEmployeesCommand { get; }
     public IRelayCommand NavigateToViolationsCommand { get; }
@@ -225,6 +230,16 @@ public partial class MainWindowViewModel : ViewModelBase
         CurrentView = _transactionListVm;
         ActiveMenu = "Transactions";
         _ = _transactionListVm.LoadTransactionsAsync();
+    }
+
+    /// <summary>
+    /// Mở màn hình quản lý chỉ số điện nước
+    /// </summary>
+    public void NavigateToUtilities()
+    {
+        CurrentView = _utilityManagementVm;
+        ActiveMenu = "Utilities";
+        _ = _utilityManagementVm.LoadReadingsAsync();
     }
 
     public void NavigateToEmployees()

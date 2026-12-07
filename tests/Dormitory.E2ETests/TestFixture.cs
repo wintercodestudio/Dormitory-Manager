@@ -39,6 +39,16 @@ public class FakeFileService : IFileService
     {
         return Task.FromResult<byte[]?>(null);
     }
+
+    /// <summary>
+    /// Tệp giả lập sẽ trả về ở lần gọi OpenFileWithNameAsync tiếp theo (null = người dùng hủy)
+    /// </summary>
+    public OpenedFile? NextOpenedFile { get; set; }
+
+    public Task<OpenedFile?> OpenFileWithNameAsync(string title, string fileTypeLabel, string[] extensions)
+    {
+        return Task.FromResult(NextOpenedFile);
+    }
 }
 
 /// <summary>
@@ -144,6 +154,10 @@ public class TestFixture : IDisposable
         services.AddScoped<IPaymentReconciliationService, PaymentReconciliationService>();
         services.AddScoped<IVisitorService, VisitorService>();
         services.AddScoped<IAttendanceService, AttendanceService>();
+        services.AddSingleton<ITariffCalculationService, TariffCalculationService>();
+        services.AddScoped<IUtilityTariffService, UtilityTariffService>();
+        services.AddScoped<IMeterReadingService, MeterReadingService>();
+        services.AddScoped<IUtilityExcelService, UtilityExcelService>();
         services.AddSingleton<IPaymentNotificationService, PaymentNotificationService>();
         services.AddSingleton<IWebhookListenerService, WebhookListenerService>();
 
@@ -166,6 +180,7 @@ public class TestFixture : IDisposable
         services.AddTransient<VisitorListViewModel>();
         services.AddTransient<VisitorCheckInDialogViewModel>();
         services.AddTransient<AttendanceTrackingViewModel>();
+        services.AddTransient<UtilityManagementViewModel>();
         services.AddTransient<MainWindowViewModel>();
 
         ServiceProvider = services.BuildServiceProvider();
@@ -183,6 +198,7 @@ public class TestFixture : IDisposable
     public ReportListViewModel CreateReportListViewModel() => GetService<ReportListViewModel>();
     public ReportGenerateDialogViewModel CreateReportGenerateDialogViewModel() => GetService<ReportGenerateDialogViewModel>();
     public AttendanceTrackingViewModel CreateAttendanceTrackingViewModel() => GetService<AttendanceTrackingViewModel>();
+    public UtilityManagementViewModel CreateUtilityManagementViewModel() => GetService<UtilityManagementViewModel>();
     public IVisitorService VisitorService => GetService<IVisitorService>();
     public IAttendanceService AttendanceService => GetService<IAttendanceService>();
 
