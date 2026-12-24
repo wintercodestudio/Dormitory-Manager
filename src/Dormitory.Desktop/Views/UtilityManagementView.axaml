@@ -216,7 +216,7 @@
                                                     ToolTip.Tip="Sửa chỉ số"
                                                     Click="OnEditRowClick"
                                                     Padding="6,4" FontSize="12"/>
-                                            <Button Content="🗑️"
+                                            <Button Content="🗑"
                                                     ToolTip.Tip="Xóa chỉ số"
                                                     Click="OnDeleteRowClick"
                                                     Padding="6,4" FontSize="12"/>

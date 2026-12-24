@@ -248,17 +248,17 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <Button Content="✏️" 
                                                 ToolTip.Tip="Chỉnh sửa biên bản"
-                                                Command="{Binding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).EditViolationItemCommand}"
+                                                Command="{CompiledBinding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).EditViolationItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                         <Button Content="✅" 
                                                 ToolTip.Tip="Xử lý / Giải quyết"
-                                                Command="{Binding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).ResolveViolationItemCommand}"
+                                                Command="{CompiledBinding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).ResolveViolationItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
-                                        <Button Content="🗑️" 
+                                        <Button Content="🗑" 
                                                 ToolTip.Tip="Xóa biên bản"
-                                                Command="{Binding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).DeleteViolationItemCommand}"
+                                                Command="{CompiledBinding #ViolationViewRoot.((vm:ViolationListViewModel)DataContext).DeleteViolationItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                     </StackPanel>

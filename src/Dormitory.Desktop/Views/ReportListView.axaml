@@ -249,17 +249,17 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <Button Content="📂" 
                                                 ToolTip.Tip="Mở tệp báo cáo"
-                                                Command="{Binding #ReportViewRoot.((vm:ReportListViewModel)DataContext).OpenReportCommand}"
+                                                Command="{CompiledBinding #ReportViewRoot.((vm:ReportListViewModel)DataContext).OpenReportCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                         <Button Content="⬇️" 
                                                 ToolTip.Tip="Tải xuống tệp tin"
-                                                Command="{Binding #ReportViewRoot.((vm:ReportListViewModel)DataContext).DownloadReportCommand}"
+                                                Command="{CompiledBinding #ReportViewRoot.((vm:ReportListViewModel)DataContext).DownloadReportCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
-                                        <Button Content="🗑️" 
+                                        <Button Content="🗑" 
                                                 ToolTip.Tip="Xóa lịch sử báo cáo"
-                                                Command="{Binding #ReportViewRoot.((vm:ReportListViewModel)DataContext).DeleteReportCommand}"
+                                                Command="{CompiledBinding #ReportViewRoot.((vm:ReportListViewModel)DataContext).DeleteReportCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                     </StackPanel>
