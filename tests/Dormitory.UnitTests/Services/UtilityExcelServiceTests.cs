@@ -646,7 +646,7 @@ public class UtilityExcelServiceTests : IDisposable
         await AddReadingAsync(room.Id, 10, 0, 100, 0, 10);
         var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 0, 150, 0, 15, null }));
         preview.Rows.Single().OldElectricIndex.Should().Be(100);
-        preview.Rows.Single().OldIndexSource.Should().Be(MeterIndexSource.PreviousReading);
+        preview.Rows.Single().SystemOldElectricIndex.Should().Be(100);
 
         // Sau khi xem trước, bản ghi lịch sử duy nhất bị xóa (không có hóa đơn dự phòng) → nguồn về None
         using (var other = new DormitoryDbContext(_options))
@@ -684,5 +684,17 @@ public class UtilityExcelServiceTests : IDisposable
         result.Inserted.Should().Be(1);
         using var fresh = new DormitoryDbContext(_options);
         (await fresh.UtilityMeterReadings.SingleAsync()).ElectricUsage.Should().Be(50);
+    }
+
+    [Fact]
+    public async Task Preview_NoHistoryAndBlankOldIndex_ShouldWarnThatUsageStartsFromZero()
+    {
+        var room = await AddRoomAsync("P101");
+
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", null, 1250, 10, 15, null }));
+
+        var row = preview.Rows.Single();
+        row.IsValid.Should().BeTrue();
+        row.Warnings.Should().ContainSingle().Which.Should().StartWith("Điện cũ trống");
     }
 }

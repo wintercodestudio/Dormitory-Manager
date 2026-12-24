@@ -243,4 +243,19 @@ public class DatabaseSchemaUpgraderTests : IDisposable
         using var verify = new DormitoryDbContext(_options);
         (await verify.Bills.SingleAsync()).ElectricFee.Should().Be(123565.5m);
     }
+
+    [Fact]
+    public async Task UpgradeAsync_FailsHalfway_ShouldRollBackAddedColumns()
+    {
+        DropTables(Phase11Tables);
+        _context.Database.ExecuteSqlRaw("ALTER TABLE \"Bills\" DROP COLUMN \"ElectricAmount\";");
+        // Index trùng tên bảng khiến lệnh CREATE TABLE phía sau lỗi
+        _context.Database.ExecuteSqlRaw("CREATE INDEX \"UtilityTariffs\" ON \"Rooms\" (\"Floor\");");
+
+        var act = () => DatabaseSchemaUpgrader.UpgradeAsync(_context);
+
+        await act.Should().ThrowAsync<SqliteException>();
+        _context.Database.SqlQueryRaw<string>("SELECT name AS \"Value\" FROM pragma_table_info('Bills')")
+            .Should().NotContain("ElectricAmount");
+    }
 }

@@ -110,13 +110,16 @@ public partial class MeterReadingDialogViewModel : ViewModelBase
     {
         get
         {
-            var index = CurrentPreviousIndex;
-            return index?.Source switch
+            var electric = CurrentPreviousIndex?.ElectricSource ?? MeterIndexSource.None;
+            var water = CurrentPreviousIndex?.WaterSource ?? MeterIndexSource.None;
+            if (electric != water)
             {
-                MeterIndexSource.PreviousReading => "Chỉ số cũ lấy từ bản ghi kỳ trước.",
-                MeterIndexSource.LastBill => "Chỉ số cũ lấy từ hóa đơn gần nhất.",
-                _ => "Phòng chưa có dữ liệu kỳ trước: nhập chỉ số đầu kỳ đang hiển thị trên công tơ."
-            };
+                return $"Điện: {DescribeSource(electric)}. Nước: {DescribeSource(water)}.";
+            }
+
+            return electric == MeterIndexSource.None
+                ? "Phòng chưa có dữ liệu kỳ trước: nhập chỉ số đầu kỳ đang hiển thị trên công tơ."
+                : $"Chỉ số cũ {DescribeSource(electric)}.";
         }
     }
 
@@ -129,7 +132,7 @@ public partial class MeterReadingDialogViewModel : ViewModelBase
         {
             var warnings = new List<string>();
             var index = CurrentPreviousIndex;
-            if (index != null && index.Source != MeterIndexSource.None)
+            if (index != null)
             {
                 if (OldElectricIndex.HasValue && index.ElectricIndex.HasValue && OldElectricIndex != index.ElectricIndex)
                 {
@@ -140,6 +143,16 @@ public partial class MeterReadingDialogViewModel : ViewModelBase
                 {
                     warnings.Add($"Nước cũ ({Format(OldWaterIndex.Value)}) khác chỉ số cuối kỳ trước ({Format(index.WaterIndex.Value)}).");
                 }
+            }
+
+            if (index?.ElectricIndex == null && OldElectricIndex == 0 && NewElectricIndex > 0)
+            {
+                warnings.Add("Điện đang tính từ chỉ số 0 vì chưa có dữ liệu kỳ trước.");
+            }
+
+            if (index?.WaterIndex == null && OldWaterIndex == 0 && NewWaterIndex > 0)
+            {
+                warnings.Add("Nước đang tính từ chỉ số 0 vì chưa có dữ liệu kỳ trước.");
             }
 
             if (!IsEditMode && SelectedRoom != null && _roomsWithReading.Contains(SelectedRoom.Id))
@@ -280,6 +293,13 @@ public partial class MeterReadingDialogViewModel : ViewModelBase
     /// </summary>
     [RelayCommand]
     public void Cancel() => CloseAction?.Invoke(false);
+
+    private static string DescribeSource(MeterIndexSource source) => source switch
+    {
+        MeterIndexSource.PreviousReading => "lấy từ bản ghi kỳ trước",
+        MeterIndexSource.LastBill => "lấy từ hóa đơn gần nhất",
+        _ => "chưa có dữ liệu kỳ trước, nhập chỉ số đang hiển thị trên công tơ"
+    };
 
     private static string FormatUsage(decimal? usage, string unit) => usage switch
     {

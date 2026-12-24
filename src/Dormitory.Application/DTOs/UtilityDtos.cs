@@ -119,7 +119,8 @@ public class PreviousMeterIndex
     public int RoomId { get; set; }
     public decimal? ElectricIndex { get; set; }
     public decimal? WaterIndex { get; set; }
-    public MeterIndexSource Source { get; set; }
+    public MeterIndexSource ElectricSource { get; set; }
+    public MeterIndexSource WaterSource { get; set; }
 }
 
 /// <summary>
@@ -180,13 +181,9 @@ public class MeterReadingImportRow
     public decimal? NewWaterIndex { get; set; }
     public string? Note { get; set; }
 
-    /// <summary>
-    /// Nguồn chỉ số cũ lúc xem trước (hệ thống hay tệp). Khi lưu, nguồn / giá trị hệ thống khác đi → từ chối dòng
-    /// </summary>
-    public MeterIndexSource OldIndexSource { get; set; }
-    /// <summary>Điện cũ của hệ thống lúc xem trước (null: chưa có dữ liệu, dùng giá trị trong tệp)</summary>
+    /// <summary>Điện cũ của hệ thống lúc xem trước (null: chưa có, dùng giá trị trong tệp). Khi lưu mà giá trị hệ thống khác đi → từ chối dòng</summary>
     public decimal? SystemOldElectricIndex { get; set; }
-    /// <summary>Nước cũ của hệ thống lúc xem trước (null: chưa có dữ liệu, dùng giá trị trong tệp)</summary>
+    /// <summary>Nước cũ của hệ thống lúc xem trước, dùng như <see cref="SystemOldElectricIndex"/></summary>
     public decimal? SystemOldWaterIndex { get; set; }
     public bool HasElectricAnomaly { get; set; }
     public bool HasWaterAnomaly { get; set; }

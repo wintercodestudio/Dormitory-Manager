@@ -399,4 +399,48 @@ public class DatabaseServiceTests : IDisposable
         _context.ChangeTracker.Clear();
         (await _context.Rooms.SingleAsync()).RoomNumber.Should().Be("R103");
     }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_FinalCopyFails_ShouldKeepCurrentData()
+    {
+        await AddRoomAsync("R104");
+        var backup = await _service.BackupDatabaseAsync();
+        await AddRoomAsync("R105");
+        // Giả lập lỗi ghi: chỗ đặt tệp trung gian bị một thư mục chiếm
+        var blocker = Directory.CreateDirectory($"{_tempDbPath}.restoring");
+        try
+        {
+            (await _service.RestoreDatabaseAsync(backup)).Should().BeFalse();
+        }
+        finally
+        {
+            blocker.Delete();
+        }
+
+        _context.ChangeTracker.Clear();
+        (await _context.Rooms.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_CurrentDataStillInWal_ShouldBeKeptInBackupFile()
+    {
+        await AddRoomAsync("R106");
+        var backup = await _service.BackupDatabaseAsync();
+        // Một kết nối khác đang mở (như Webhook) giữ dữ liệu mới nhất trong tệp WAL
+        using var other = new SqliteConnection($"Data Source={_tempDbPath};Pooling=False");
+        await other.OpenAsync();
+        using (var read = other.CreateCommand())
+        {
+            read.CommandText = "PRAGMA journal_mode=WAL;";
+            await read.ExecuteScalarAsync();
+        }
+        await AddRoomAsync("R107");
+
+        (await _service.RestoreDatabaseAsync(backup)).Should().BeTrue();
+
+        (await _context.Rooms.CountAsync()).Should().Be(1);
+        using var previous = new DormitoryDbContext(
+            new DbContextOptionsBuilder<DormitoryDbContext>().UseSqlite($"Data Source={_tempDbPath}.bak;Pooling=False").Options);
+        (await previous.Rooms.CountAsync()).Should().Be(2);
+    }
 }

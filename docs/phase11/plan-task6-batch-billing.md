@@ -50,7 +50,7 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
 - Tạo mọi `Bill` và gán `UtilityMeterReading.Bill` rồi gọi **một** `SaveChangesAsync` (EF tự bọc trong một transaction). Lỗi thì bỏ cả context, không còn gì sót lại.
 - Mã hóa đơn `HD-{yyyyMM}-{RoomNumber}`; trùng với CSDL hoặc trong cùng lô thì thêm `-R{RoomId}`. So trùng không phân biệt hoa thường (đối soát dùng `ToLower()`); ký tự ngoài `[A-Za-z0-9-]` trong số phòng đổi thành `-` trước khi so trùng.
 - Sửa lỗi có sẵn ở `MeterReadingRules.LoadPreviousIndicesAsync`: chỉ số cũ lấy từ kỳ **gần nhất** trong cả chỉ số và hóa đơn, xét riêng điện và nước. Hiện chỉ số luôn thắng, kể cả khi hóa đơn lập tay mới hơn.
-  - Bỏ qua chỉ số mới = 0 của hóa đơn (hóa đơn tay chỉ thu tiền phòng để chỉ số 0): nếu không, kỳ sau sẽ tính cả số công tơ.
+  - Bỏ qua chỉ số mới = 0 của hóa đơn (hóa đơn tay chỉ thu tiền phòng để chỉ số 0): nếu không, kỳ sau sẽ tính cả số công tơ. Cũng bỏ qua hóa đơn bắt đầu từ 0 mà thấp hơn bản ghi chỉ số đã có.
   - Cùng kỳ có cả hai: lấy hóa đơn, vì đó là số đã thu tiền.
 
 ## 5. Giao diện

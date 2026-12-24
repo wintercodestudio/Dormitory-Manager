@@ -198,10 +198,10 @@ public class UtilityMeterReading
   2. Biến đổi bằng Regex (multiline): `CREATE TABLE "` → `CREATE TABLE IF NOT EXISTS "`, `CREATE INDEX "` → `CREATE INDEX IF NOT EXISTS "`, `CREATE UNIQUE INDEX "` → `CREATE UNIQUE INDEX IF NOT EXISTS "`.
   3. Thực thi toàn bộ script trong **một transaction**. Idempotent: chạy N lần không lỗi.
 - Gọi `UpgradeAsync` trong `DataSeeder.SeedAsync` **ngay sau** `EnsureCreatedAsync()` và **trước** mọi bước seed.
-- Giới hạn đã biết: cơ chế này chỉ **thêm bảng/index mới**, không thêm **cột mới** vào bảng có sẵn. Task 6 (thêm cột vào `Bills`) phải bổ sung helper `ALTER TABLE ... ADD COLUMN` có kiểm tra `PRAGMA table_info` trước.
+- Cột mới của bảng có sẵn: khai báo trong `DatabaseSchemaUpgrader.AddedBillColumns` (kiểm tra `pragma_table_info` rồi `ALTER TABLE ... ADD COLUMN`).
 - **Lợi ích phụ:** sửa luôn lỗi tồn đọng — DB tạo từ v2.5.0 trở về trước chưa có bảng `VisitorLogs`, `AttendanceRecords` của Phase 10 (không có đường nâng cấp nào trong code); upgrader sẽ tạo bù.
-- Khôi phục bản sao lưu cũ (`DatabaseService.RestoreDatabaseAsync`): app **không tự khởi động lại** sau khi phục hồi, nên bản sao lưu v2.5/v2.6 sẽ thiếu bảng mới cho tới lần mở app kế tiếp (khi `SeedAsync` chạy upgrader). **Việc cần làm (chưa làm):** gọi `DatabaseSchemaUpgrader.UpgradeAsync` ở cuối `RestoreDatabaseAsync` (chạy impact trước).
-- **Thứ tự bắt buộc khi có cột mới (Task 6):** chạy các lệnh `ALTER TABLE ... ADD COLUMN` **trước** script `CREATE ... IF NOT EXISTS`, vì script chứa mọi index; một `CREATE INDEX` trỏ vào cột chưa tồn tại sẽ lỗi và rollback toàn bộ transaction (lỗi này bị `App.axaml.cs` nuốt bằng `Console.WriteLine`).
+- Khôi phục bản sao lưu cũ (`DatabaseService.RestoreDatabaseAsync`): nâng cấp và đọc thử trên tệp tạm **trước khi** thay CSDL chính, vì app không tự khởi động lại sau khi phục hồi.
+- **Thứ tự bắt buộc khi có cột mới (Task 6):** chạy các lệnh `ALTER TABLE ... ADD COLUMN` **trước** script `CREATE ... IF NOT EXISTS`, vì script chứa mọi index; một `CREATE INDEX` trỏ vào cột chưa tồn tại sẽ lỗi và rollback toàn bộ transaction (khi khởi động, app hiện cửa sổ báo lỗi và dừng).
 
 ### 6.2. Thực thể & ánh xạ EF (Task 1–2)
 
@@ -227,10 +227,10 @@ public class UtilityMeterReading
 ### 6.4. Chỉ số công tơ — nguồn chân lý & cảnh báo (Task 4)
 
 - **Nguồn chân lý:** `UtilityMeterReading`. `Bill` chỉ **sao chép (snapshot)** chỉ số tại thời điểm sinh hóa đơn. Hóa đơn tạo tay qua `CreateBillAsync` giữ nguyên hành vi cũ, không tạo/sửa bản ghi chỉ số.
-- **Chỉ số cũ của kỳ (Month, Year)** cho một phòng, theo thứ tự ưu tiên:
-  1. `NewIndex` của bản ghi chỉ số gần nhất **trước** kỳ (so sánh `Year*100 + Month`) → `MeterIndexSource.PreviousReading`;
-  2. `NewElectricIndex`/`NewWaterIndex` của `Bill` gần nhất trước kỳ (kỳ đầu sau nâng cấp chưa có bản ghi chỉ số) → `MeterIndexSource.LastBill`;
-  3. Không có → `null`, `MeterIndexSource.None`.
+- **Chỉ số cũ của kỳ (Month, Year)** cho một phòng, xét **riêng điện và nước** (sửa 2026-12-25, trước đây bản ghi chỉ số luôn thắng nên có thể thu tiền hai lần):
+  1. Lấy `NewIndex` của kỳ **gần nhất trước** kỳ (so sánh `Year*100 + Month`) trong cả bản ghi chỉ số (`PreviousReading`) và hóa đơn (`LastBill`); cùng kỳ có cả hai thì theo hóa đơn, vì đó là số đã thu tiền;
+  2. Bỏ qua hóa đơn không ghi số công tơ: chỉ số mới = 0, hoặc chỉ số cũ = 0 mà chỉ số mới thấp hơn một bản ghi chỉ số đã có (nhập lượng tiêu thụ kiểu 0 → 65);
+  3. Không có → `null`, `MeterIndexSource.None`; tính từ 0 thì phải cảnh báo.
 - **Ghi lại / nhập lại:** bản ghi cùng `(RoomId, Month, Year)` chưa lập hóa đơn → ghi đè (cảnh báo "Sẽ ghi đè"); đã lập hóa đơn → **lỗi** "Phòng đã được lập hóa đơn kỳ này". Không xóa được bản ghi đã lập hóa đơn.
 - **Cảnh báo đột biến:** lấy các bản ghi của phòng **trước** kỳ, sắp giảm dần theo `(Year, Month)`, lọc `usage > 0` (phía client), lấy tối đa **3** bản → trung bình `avg`. Không có lịch sử → không cảnh báo. Cảnh báo khi `usage > avg × 1.5` (lớn hơn **nghiêm ngặt**). Tính riêng điện và nước. Hằng số đặt trong `Dormitory.Application.Common.UtilityConstants`: `AnomalyThresholdRatio = 1.5m`, `AnomalyLookbackPeriods = 3`. `AnomalyNotes` ví dụ: `"Điện: 320 kWh, gấp 2,1 lần TB 3 kỳ trước (152 kWh)"`.
 - Thay công tơ (chỉ số mới < cũ hợp lệ) **ngoài phạm vi** Phase 11: luôn báo lỗi.
@@ -392,7 +392,7 @@ public class BatchBillGenerationResult { public int Created { get; set; } public
 - ✅ **Task 5 hoàn thành** (Claude Code, 2026-12-07): màn hình `⚡ Điện Nước` (`UtilityManagementViewModel` + `UtilityManagementView`: thẻ KPI, lọc kỳ/tòa/chỉ phòng đột biến, dòng đột biến tô đỏ, không cho sửa/xóa chỉ số đã lập hóa đơn), hộp thoại ghi tay `MeterReadingDialog`, xem trước nhập Excel `UtilityImportDialog` (tên trong bảng Task 5 cũ là `UtilityBatchImportDialogViewModel`), quản lý biểu giá `UtilityTariffDialog` (đồng giá / bậc thang, "Từ" của bậc sau tự nối theo "Đến" của bậc trước, thử tính tiền). Chốt khi cài đặt: (1) **DI và menu sidebar chuyển từ Task 6 sang Task 5** vì giao diện cần chúng — Task 6 chỉ còn sinh hóa đơn; (2) nhập tay: chỉ số cũ điền sẵn từ hệ thống, người dùng sửa được nhưng thấy cảnh báo khi khác hệ thống (chờ chủ dự án chốt câu hỏi mở về việc có ép khớp không); (3) đổi bộ lọc liên tục chỉ lần nạp mới nhất được ghi kết quả. 59 test mới (55 unit + 4 E2E), toàn bộ 685/685 pass.
 - ✅ **Đã sửa lỗi có từ trước (ngoài phạm vi Task 5):** nút thao tác trong template dòng của `ViolationListView`, `EquipmentListView`, `BillListView`, `ReportListView` dùng `{Binding #Root.((vm:...)DataContext).XCommand}` ném `Unable to resolve type vm:...` khi dựng dòng, vì binding reflection chỉ tra tên kiểu lúc chạy. Nay dùng `{CompiledBinding ...}` (phân giải kiểu lúc biên dịch), có `RowActionButtonsE2ETests` canh. Màn Điện Nước vẫn dùng `Click` ở code-behind / lệnh trên từng bậc.
 - ✅ **Đã sửa lỗi cách ly test (có từ trước):** E2E headless dùng `AppBuilder.Configure<App>()` nên trước đây `App` chạy `DataSeeder.SeedAsync` trên **CSDL thật của người dùng** mỗi lần `dotnet test`. Nay `TestAppBuilder` đặt `App.SkipStartupTasks = true` → bỏ qua seed/nâng cấp CSDL và Webhook Listener khi kiểm thử (đã xác minh hash file CSDL thật không đổi sau khi chạy toàn bộ test).
-- 🔶 **Task 6 đợt 1** (Claude Code, 2026-12-25): cột tiền điện nước lưu sẵn trên `Bills`, nâng cấp và khôi phục CSDL cũ, sửa quy tắc chỉ số cũ (**thay mục 6.4**: lấy kỳ gần nhất trong cả chỉ số và hóa đơn, cùng kỳ thì theo hóa đơn, bỏ qua chỉ số 0 trên hóa đơn). Phương án và phần còn chờ chốt: [plan-task6-batch-billing.md](plan-task6-batch-billing.md).
+- 🔶 **Task 6 đợt 1** (Claude Code, 2026-12-25): cột tiền điện nước lưu sẵn trên `Bills`, nâng cấp và khôi phục CSDL cũ, sửa quy tắc chỉ số cũ (mục 6.4). Phương án và phần còn chờ chốt: [plan-task6-batch-billing.md](plan-task6-batch-billing.md).
 
 ### 6.10. Câu hỏi mở (chặn Task 6, không chặn Task 1–5)
 

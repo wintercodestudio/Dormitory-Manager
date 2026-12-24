@@ -195,32 +195,36 @@ public class DatabaseService : IDatabaseService
 
             var dbPath = GetDatabaseFilePath();
 
-            // 4. Tạm thời sao lưu tệp CSDL hiện tại thành file .bak phòng hờ rủi ro
-            var backupFilePath = $"{dbPath}.bak";
-            if (File.Exists(dbPath))
-            {
-                File.Copy(dbPath, backupFilePath, overwrite: true);
-            }
-
-            // 5. Ghi đè file phục hồi vào vị trí CSDL chính
             var targetDir = Path.GetDirectoryName(dbPath);
             if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
             {
                 Directory.CreateDirectory(targetDir);
             }
-            File.Copy(tempRestorePath, dbPath, overwrite: true);
 
-            // 6. Xóa các tệp nhật ký WAL cũ nếu tồn tại để tránh xung đột dữ liệu
-            var walFile = $"{dbPath}-wal";
-            if (File.Exists(walFile))
+            // 4. Chép tệp phục hồi sang cạnh CSDL chính trước: hết dung lượng hay lỗi ghi thì CSDL chính chưa bị đụng tới
+            var restoringPath = $"{dbPath}.restoring";
+            try
             {
-                try { File.Delete(walFile); } catch { }
+                File.Copy(tempRestorePath, restoringPath, overwrite: true);
+
+                // 5. Giữ CSDL hiện tại thành file .bak (gộp WAL trước để không thiếu dữ liệu mới nhất)
+                if (File.Exists(dbPath))
+                {
+                    await TryCheckpointAsync(dbPath);
+                    File.Copy(dbPath, $"{dbPath}.bak", overwrite: true);
+                }
+
+                // 6. Bỏ nhật ký WAL cũ (không xóa được thì dừng, tránh áp nhầm vào dữ liệu mới) rồi thay tệp trong một thao tác
+                File.Delete($"{dbPath}-wal");
+                File.Delete($"{dbPath}-shm");
+                File.Move(restoringPath, dbPath, overwrite: true);
             }
-
-            var shmFile = $"{dbPath}-shm";
-            if (File.Exists(shmFile))
+            finally
             {
-                try { File.Delete(shmFile); } catch { }
+                if (File.Exists(restoringPath))
+                {
+                    try { File.Delete(restoringPath); } catch { }
+                }
             }
 
             // 7. Bỏ các thực thể của CSDL cũ còn được theo dõi, để lần đọc sau lấy dữ liệu vừa khôi phục
@@ -239,6 +243,25 @@ public class DatabaseService : IDatabaseService
             {
                 try { File.Delete(tempRestorePath); } catch { }
             }
+        }
+    }
+
+    /// <summary>
+    /// Gộp nhật ký WAL vào tệp CSDL chính. CSDL đang hỏng thì bỏ qua để người dùng vẫn phục hồi được
+    /// </summary>
+    private static async Task TryCheckpointAsync(string dbPath)
+    {
+        try
+        {
+            await using var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString());
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            await command.ExecuteNonQueryAsync();
+        }
+        catch (SqliteException)
+        {
         }
     }
 

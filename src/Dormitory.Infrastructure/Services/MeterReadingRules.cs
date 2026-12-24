@@ -23,7 +23,8 @@ public static class MeterReadingRules
 {
     private static readonly CultureInfo VietnameseCulture = CultureInfo.GetCultureInfo("vi-VN");
 
-    private sealed record IndexEntry(int RoomId, int Period, int BillId, decimal Electric, decimal Water, MeterIndexSource Source);
+    private sealed record IndexEntry(
+        int RoomId, int Period, int BillId, decimal OldElectric, decimal Electric, decimal OldWater, decimal Water, MeterIndexSource Source);
 
     /// <summary>
     /// Khóa so sánh kỳ: Year * 100 + Month
@@ -48,8 +49,7 @@ public static class MeterReadingRules
 
     /// <summary>
     /// Đề xuất chỉ số cũ cho mọi phòng (hoặc các phòng chỉ định): lấy kỳ gần nhất trước kỳ trong cả bản ghi chỉ số
-    /// và hóa đơn, xét riêng điện và nước. Cùng kỳ có cả hai thì lấy hóa đơn vì đó là số đã thu tiền; chỉ số 0 trên
-    /// hóa đơn bị bỏ qua (hóa đơn lập tay chỉ thu tiền phòng để chỉ số 0)
+    /// và hóa đơn, xét riêng điện và nước. Cùng kỳ có cả hai thì lấy hóa đơn vì đó là số đã thu tiền
     /// </summary>
     public static async Task<Dictionary<int, PreviousMeterIndex>> LoadPreviousIndicesAsync(
         DormitoryDbContext context, int month, int year, IReadOnlyCollection<int>? roomIds = null)
@@ -73,12 +73,12 @@ public static class MeterReadingRules
         var readings = (await readingQuery
                 .Select(r => new { r.RoomId, r.Month, r.Year, r.NewElectricIndex, r.NewWaterIndex })
                 .ToListAsync())
-            .Select(r => new IndexEntry(r.RoomId, PeriodKey(r.Month, r.Year), 0, r.NewElectricIndex, r.NewWaterIndex, MeterIndexSource.PreviousReading));
+            .Select(r => new IndexEntry(r.RoomId, PeriodKey(r.Month, r.Year), 0, 0, r.NewElectricIndex, 0, r.NewWaterIndex, MeterIndexSource.PreviousReading));
 
         var bills = (await billQuery
-                .Select(b => new { b.Id, b.RoomId, b.Month, b.Year, b.NewElectricIndex, b.NewWaterIndex })
+                .Select(b => new { b.Id, b.RoomId, b.Month, b.Year, b.OldElectricIndex, b.NewElectricIndex, b.OldWaterIndex, b.NewWaterIndex })
                 .ToListAsync())
-            .Select(b => new IndexEntry(b.RoomId, PeriodKey(b.Month, b.Year), b.Id, b.NewElectricIndex, b.NewWaterIndex, MeterIndexSource.LastBill));
+            .Select(b => new IndexEntry(b.RoomId, PeriodKey(b.Month, b.Year), b.Id, b.OldElectricIndex, b.NewElectricIndex, b.OldWaterIndex, b.NewWaterIndex, MeterIndexSource.LastBill));
 
         // Mới nhất đứng trước; cùng kỳ thì hóa đơn (Id > 0) đứng trước bản ghi chỉ số (Id = 0)
         var history = readings.Concat(bills)
@@ -89,19 +89,34 @@ public static class MeterReadingRules
         var result = new Dictionary<int, PreviousMeterIndex>(allRoomIds.Count);
         foreach (var roomId in allRoomIds)
         {
-            var electric = history[roomId].FirstOrDefault(e => e.BillId == 0 || e.Electric > 0);
-            var water = history[roomId].FirstOrDefault(e => e.BillId == 0 || e.Water > 0);
+            var electric = PickLatestIndex(history[roomId], e => e.OldElectric, e => e.Electric);
+            var water = PickLatestIndex(history[roomId], e => e.OldWater, e => e.Water);
 
             result[roomId] = new PreviousMeterIndex
             {
                 RoomId = roomId,
                 ElectricIndex = electric?.Electric,
                 WaterIndex = water?.Water,
-                Source = (electric ?? water)?.Source ?? MeterIndexSource.None
+                ElectricSource = electric?.Source ?? MeterIndexSource.None,
+                WaterSource = water?.Source ?? MeterIndexSource.None
             };
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Chọn chỉ số mới nhất dùng được. Bỏ qua hóa đơn lập tay không ghi số trên công tơ: chỉ số mới bằng 0 (chỉ thu tiền
+    /// phòng), hoặc bắt đầu từ 0 mà lại thấp hơn bản ghi chỉ số đã có (nhập lượng tiêu thụ kiểu 0 → 65)
+    /// </summary>
+    private static IndexEntry? PickLatestIndex(
+        IEnumerable<IndexEntry> newestFirst, Func<IndexEntry, decimal> oldIndex, Func<IndexEntry, decimal> newIndex)
+    {
+        var entries = newestFirst.ToList();
+        return entries.FirstOrDefault(e =>
+            e.BillId == 0 ||
+            (newIndex(e) > 0 &&
+             (oldIndex(e) > 0 || !entries.Any(r => r.BillId == 0 && r.Period <= e.Period && newIndex(r) > newIndex(e)))));
     }
 
     /// <summary>

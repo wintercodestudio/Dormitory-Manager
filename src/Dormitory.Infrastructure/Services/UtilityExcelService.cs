@@ -79,7 +79,7 @@ public class UtilityExcelService : IUtilityExcelService
             sheet.Cell(row, ColBuilding).Value = room.Building;
             sheet.Cell(row, ColRoomNumber).Value = room.RoomNumber;
 
-            if (previous.TryGetValue(room.Id, out var index) && index.Source != MeterIndexSource.None)
+            if (previous.TryGetValue(room.Id, out var index))
             {
                 sheet.Cell(row, ColOldElectric).Value = index.ElectricIndex;
                 sheet.Cell(row, ColOldWater).Value = index.WaterIndex;
@@ -497,11 +497,10 @@ public class UtilityExcelService : IUtilityExcelService
 
             // 4) Chỉ số cũ: ưu tiên giá trị hệ thống
             previous.TryGetValue(room.Id, out var systemIndex);
-            row.OldIndexSource = systemIndex?.Source ?? MeterIndexSource.None;
             row.SystemOldElectricIndex = systemIndex?.ElectricIndex;
             row.SystemOldWaterIndex = systemIndex?.WaterIndex;
-            row.OldElectricIndex = ResolveOldIndex(row, "Điện", row.OldElectricIndex, systemIndex?.ElectricIndex);
-            row.OldWaterIndex = ResolveOldIndex(row, "Nước", row.OldWaterIndex, systemIndex?.WaterIndex);
+            row.OldElectricIndex = ResolveOldIndex(row, "Điện", row.OldElectricIndex, systemIndex?.ElectricIndex, row.NewElectricIndex);
+            row.OldWaterIndex = ResolveOldIndex(row, "Nước", row.OldWaterIndex, systemIndex?.WaterIndex, row.NewWaterIndex);
 
             // 5) Chỉ số mới phải ≥ chỉ số cũ
             if (row.NewElectricIndex.HasValue && row.OldElectricIndex.HasValue && row.NewElectricIndex < row.OldElectricIndex)
@@ -576,11 +575,16 @@ public class UtilityExcelService : IUtilityExcelService
     }
 
     private static decimal? ResolveOldIndex(
-        MeterReadingImportRow row, string label, decimal? fileValue, decimal? systemValue)
+        MeterReadingImportRow row, string label, decimal? fileValue, decimal? systemValue, decimal? newValue)
     {
         if (systemValue is not { } value)
         {
             // Chưa có dữ liệu hệ thống → dùng giá trị trong tệp (trống = 0)
+            if (fileValue == null && newValue > 0)
+            {
+                row.Warnings.Add($"{label} cũ trống và chưa có dữ liệu kỳ trước: tiêu thụ được tính từ chỉ số 0.");
+            }
+
             return fileValue ?? 0;
         }
 
