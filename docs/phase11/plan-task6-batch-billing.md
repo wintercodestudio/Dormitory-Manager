@@ -2,7 +2,7 @@
 
 > Bổ sung và thay thế các phần tương ứng ở mục 6.7, 6.8, 6.10 của [spec-metering-tariffs.md](spec-metering-tariffs.md).
 
-> **Trạng thái (2026-12-25): CHƯA DUYỆT.** Sonnet review lần 1: CHANGES REQUESTED. Đã đưa góp ý kỹ thuật vào bản này. Còn chờ chủ dự án chốt **Q1** (tiền phòng) và **Q8** (giá điện, VAT).
+> **Trạng thái (2026-12-25):** Đợt 1 (mục 8) được Sonnet đồng ý sau khi đưa góp ý lần 2 vào bản này. **Đợt 2 CHƯA DUYỆT.** Còn chờ chủ dự án chốt **Q1** (tiền phòng) và **Q8** (giá điện, VAT).
 
 ## 1. Quy tắc nghiệp vụ
 
@@ -37,7 +37,7 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
   - Trước khi nâng cấp phải có đủ bảng lõi `Users`, `Rooms`, `Bills`; thiếu thì từ chối, tránh ghi đè bằng một tệp SQLite không liên quan.
   - Nạp luôn biểu giá mặc định nếu bảng trống (tách phần này của `DataSeeder` thành hàm dùng chung), không phải chờ khởi động lại.
   - Khôi phục xong thì xóa bộ theo dõi của context để không đọc lại dữ liệu cũ.
-- `App.axaml.cs`: nâng cấp CSDL lỗi thì báo cho người dùng và dừng, không nuốt lỗi bằng `Console.WriteLine` rồi chạy tiếp.
+- `App.axaml.cs`: chỉ khi `EnsureCreated` hoặc nâng cấp lược đồ lỗi thì mới dừng: mở một cửa sổ lỗi độc lập làm `MainWindow` (ghi lỗi, đường dẫn CSDL và tệp `.bak`), không khởi động Webhook. Lỗi nạp dữ liệu mẫu vẫn chỉ ghi log như hiện nay.
 - Không thêm index duy nhất `(RoomId, Month, Year)` cho `Bills`: dữ liệu cũ có thể đã trùng và làm hỏng việc nâng cấp.
 
 ## 4. Dịch vụ
@@ -49,7 +49,9 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
 - Mỗi lần chạy dùng một `DormitoryDbContext` mới. Context hiện tại sống suốt đời ứng dụng, có thể còn giữ thực thể cũ hoặc thực thể lưu lỗi từ thao tác khác.
 - Tạo mọi `Bill` và gán `UtilityMeterReading.Bill` rồi gọi **một** `SaveChangesAsync` (EF tự bọc trong một transaction). Lỗi thì bỏ cả context, không còn gì sót lại.
 - Mã hóa đơn `HD-{yyyyMM}-{RoomNumber}`; trùng với CSDL hoặc trong cùng lô thì thêm `-R{RoomId}`. So trùng không phân biệt hoa thường (đối soát dùng `ToLower()`); ký tự ngoài `[A-Za-z0-9-]` trong số phòng đổi thành `-` trước khi so trùng.
-- Sửa lỗi có sẵn ở `MeterReadingRules.LoadPreviousIndicesAsync`: chỉ số cũ lấy từ kỳ **gần nhất** trong cả chỉ số và hóa đơn (cùng kỳ thì ưu tiên chỉ số). Hiện chỉ số luôn thắng, kể cả khi hóa đơn lập tay mới hơn.
+- Sửa lỗi có sẵn ở `MeterReadingRules.LoadPreviousIndicesAsync`: chỉ số cũ lấy từ kỳ **gần nhất** trong cả chỉ số và hóa đơn, xét riêng điện và nước. Hiện chỉ số luôn thắng, kể cả khi hóa đơn lập tay mới hơn.
+  - Bỏ qua chỉ số mới = 0 của hóa đơn (hóa đơn tay chỉ thu tiền phòng để chỉ số 0): nếu không, kỳ sau sẽ tính cả số công tơ.
+  - Cùng kỳ có cả hai: lấy hóa đơn, vì đó là số đã thu tiền.
 
 ## 5. Giao diện
 
@@ -70,3 +72,15 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
 ## 7. Ngoài phạm vi
 
 Chọn từng phòng để lập, chia tiền theo ngày, lập theo tòa. Phát hành v2.7.0 làm riêng và phải được chủ dự án đồng ý.
+
+## 8. Chia đợt làm
+
+**Đợt 1 (không phụ thuộc Q1, Q8; không tạo hóa đơn nào, không đổi số tiền của hóa đơn đã có):**
+1. Sửa `MeterReadingRules.LoadPreviousIndicesAsync` lấy kỳ gần nhất (mục 4).
+2. Ba cột mới của `Bill`/`BillDto`, bốn chỗ ánh xạ (mục 2).
+3. `DatabaseSchemaUpgrader` thêm cột; khôi phục bản sao lưu cũ; báo lỗi nâng cấp khi khởi động (mục 3).
+4. PDF và email hiện chỉ số, tiêu thụ tối đa 2 số lẻ thay vì làm tròn (mục 5).
+
+Mở PR riêng, **không gộp** cho tới khi chủ dự án xem.
+
+**Đợt 2 (chờ chủ dự án chốt Q1, Q8):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, giá điện mặc định, đơn giá mặc định của hộp thoại lập tay, E2E, hướng dẫn sử dụng.
