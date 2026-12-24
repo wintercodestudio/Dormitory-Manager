@@ -295,5 +295,108 @@ public class DatabaseServiceTests : IDisposable
         Func<Task> act = async () => await serviceWithMissingDb.BackupDatabaseAsync();
         await act.Should().ThrowAsync<FileNotFoundException>();
     }
-}
 
+    private async Task<byte[]> CreateSqliteFileAsync(params string[] commands)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dormitory_test_{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                await connection.OpenAsync();
+                foreach (var sql in commands)
+                {
+                    using var command = connection.CreateCommand();
+                    command.CommandText = sql;
+                    await command.ExecuteNonQueryAsync();
+                }
+            }
+
+            return await File.ReadAllBytesAsync(path);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private async Task AddRoomAsync(string number)
+    {
+        _context.Rooms.Add(new Room { RoomNumber = number, Building = "Tòa R", Floor = 1, Capacity = 4, PricePerMonth = 600000 });
+        await _context.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_OldVersionBackup_ShouldUpgradeSchemaAndSeedTariffs()
+    {
+        // Bản sao lưu v2.6: Bills chưa có cột tiền điện nước, chưa có các bảng Phase 11
+        await AddRoomAsync("R101");
+        _context.Bills.Add(new Bill
+        {
+            BillCode = "HD-202610-R101", RoomId = (await _context.Rooms.SingleAsync()).Id, Month = 10, Year = 2026,
+            NewElectricIndex = 10, ElectricRate = 3500, DueDate = new DateTime(2026, 11, 10)
+        });
+        await _context.SaveChangesAsync();
+        var oldBackup = await DowngradeAsync(await _service.BackupDatabaseAsync());
+        await AddRoomAsync("R999");
+
+        (await _service.RestoreDatabaseAsync(oldBackup)).Should().BeTrue();
+
+        // Context đang dùng phải thấy ngay dữ liệu đã khôi phục, không trả về thực thể cũ còn theo dõi
+        (await _context.Rooms.Select(r => r.RoomNumber).ToListAsync()).Should().Equal("R101");
+        _context.ChangeTracker.Entries().Should().BeEmpty();
+        (await _context.Bills.SingleAsync()).ElectricFee.Should().Be(35000);
+        (await _context.UtilityTariffs.CountAsync(t => t.IsActive)).Should().Be(2);
+    }
+
+    private static async Task<byte[]> DowngradeAsync(byte[] backup)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dormitory_test_{Guid.NewGuid():N}.db");
+        try
+        {
+            await File.WriteAllBytesAsync(path, backup);
+            using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                await connection.OpenAsync();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "DROP TABLE \"UtilityMeterReadings\"; DROP TABLE \"TariffTiers\"; DROP TABLE \"UtilityTariffs\";" +
+                    "ALTER TABLE \"Bills\" DROP COLUMN \"ElectricAmount\"; ALTER TABLE \"Bills\" DROP COLUMN \"WaterAmount\";" +
+                    "ALTER TABLE \"Bills\" DROP COLUMN \"UtilityChargeDetails\";";
+                await command.ExecuteNonQueryAsync();
+            }
+
+            return await File.ReadAllBytesAsync(path);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_UnrelatedSqliteFile_ShouldBeRejectedAndKeepCurrentData()
+    {
+        await AddRoomAsync("R102");
+        var unrelated = await CreateSqliteFileAsync("CREATE TABLE \"Notes\" (\"Id\" INTEGER);");
+
+        (await _service.RestoreDatabaseAsync(unrelated)).Should().BeFalse();
+
+        _context.ChangeTracker.Clear();
+        (await _context.Rooms.SingleAsync()).RoomNumber.Should().Be("R102");
+    }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_CoreTablesMissingColumns_ShouldBeRejectedAndKeepCurrentData()
+    {
+        await AddRoomAsync("R103");
+        // Có đủ tên bảng lõi nhưng thiếu cột → nâng cấp xong vẫn không đọc được dữ liệu
+        var broken = await CreateSqliteFileAsync(
+            "CREATE TABLE \"Users\" (\"Id\" INTEGER);", "CREATE TABLE \"Rooms\" (\"Id\" INTEGER);", "CREATE TABLE \"Bills\" (\"Id\" INTEGER);");
+
+        (await _service.RestoreDatabaseAsync(broken)).Should().BeFalse();
+
+        _context.ChangeTracker.Clear();
+        (await _context.Rooms.SingleAsync()).RoomNumber.Should().Be("R103");
+    }
+}

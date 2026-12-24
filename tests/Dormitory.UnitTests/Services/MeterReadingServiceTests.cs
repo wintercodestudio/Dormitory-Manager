@@ -88,7 +88,7 @@ public class MeterReadingServiceTests : IDisposable
         var room = await AddRoomAsync("P101");
         await AddReadingAsync(room.Id, 9, 2026, 0, 100, 0, 10);
         await AddReadingAsync(room.Id, 10, 2026, 100, 180, 10, 18);
-        await AddBillAsync(room.Id, 10, 2026, 999, 99); // hóa đơn có nhưng bản ghi chỉ số được ưu tiên
+        await AddBillAsync(room.Id, 9, 2026, 999, 99); // hóa đơn của kỳ cũ hơn bản ghi mới nhất → không dùng
 
         var result = await _service.GetPreviousIndicesAsync(11, 2026);
 
@@ -109,6 +109,62 @@ public class MeterReadingServiceTests : IDisposable
         result[room.Id].Source.Should().Be(MeterIndexSource.LastBill);
         result[room.Id].ElectricIndex.Should().Be(120);
         result[room.Id].WaterIndex.Should().Be(12);
+    }
+
+    [Fact]
+    public async Task GetPreviousIndices_ManualBillNewerThanReading_ShouldUseBill()
+    {
+        // Kỳ 10 lập hóa đơn tay (không có bản ghi chỉ số): dùng chỉ số kỳ 9 sẽ thu tiền kỳ 10 hai lần
+        var room = await AddRoomAsync("P105");
+        await AddReadingAsync(room.Id, 9, 2026, 0, 100, 0, 10);
+        await AddBillAsync(room.Id, 10, 2026, 200, 20);
+
+        var result = await _service.GetPreviousIndicesAsync(11, 2026);
+
+        result[room.Id].Source.Should().Be(MeterIndexSource.LastBill);
+        result[room.Id].ElectricIndex.Should().Be(200);
+        result[room.Id].WaterIndex.Should().Be(20);
+    }
+
+    [Theory]
+    [InlineData(180)]
+    [InlineData(130)]
+    public async Task GetPreviousIndices_BillAndReadingInSamePeriod_ShouldUseBilledIndex(int billedIndex)
+    {
+        var room = await AddRoomAsync("P106");
+        await AddReadingAsync(room.Id, 10, 2026, 100, 150, 10, 15);
+        await AddBillAsync(room.Id, 10, 2026, billedIndex, 16);
+
+        var result = await _service.GetPreviousIndicesAsync(11, 2026);
+
+        result[room.Id].ElectricIndex.Should().Be(billedIndex);
+        result[room.Id].WaterIndex.Should().Be(16);
+    }
+
+    [Fact]
+    public async Task GetPreviousIndices_BillWithZeroIndex_ShouldBeIgnoredPerUtility()
+    {
+        // Hóa đơn tay chỉ thu tiền phòng để chỉ số 0: không được coi là công tơ quay về 0
+        var room = await AddRoomAsync("P107");
+        await AddReadingAsync(room.Id, 9, 2026, 0, 100, 0, 10);
+        await AddBillAsync(room.Id, 10, 2026, 0, 14);
+
+        var result = await _service.GetPreviousIndicesAsync(11, 2026);
+
+        result[room.Id].ElectricIndex.Should().Be(100);
+        result[room.Id].WaterIndex.Should().Be(14);
+    }
+
+    [Fact]
+    public async Task GetPreviousIndices_OnlyRoomFeeBills_ShouldBeNone()
+    {
+        var room = await AddRoomAsync("P108");
+        await AddBillAsync(room.Id, 10, 2026, 0, 0);
+
+        var result = await _service.GetPreviousIndicesAsync(11, 2026);
+
+        result[room.Id].Source.Should().Be(MeterIndexSource.None);
+        result[room.Id].ElectricIndex.Should().BeNull();
     }
 
     [Fact]

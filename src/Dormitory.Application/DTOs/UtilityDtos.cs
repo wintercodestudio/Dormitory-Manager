@@ -184,6 +184,10 @@ public class MeterReadingImportRow
     /// Nguồn chỉ số cũ lúc xem trước (hệ thống hay tệp). Khi lưu, nguồn / giá trị hệ thống khác đi → từ chối dòng
     /// </summary>
     public MeterIndexSource OldIndexSource { get; set; }
+    /// <summary>Điện cũ của hệ thống lúc xem trước (null: chưa có dữ liệu, dùng giá trị trong tệp)</summary>
+    public decimal? SystemOldElectricIndex { get; set; }
+    /// <summary>Nước cũ của hệ thống lúc xem trước (null: chưa có dữ liệu, dùng giá trị trong tệp)</summary>
+    public decimal? SystemOldWaterIndex { get; set; }
     public bool HasElectricAnomaly { get; set; }
     public bool HasWaterAnomaly { get; set; }
     public string? AnomalyNotes { get; set; }

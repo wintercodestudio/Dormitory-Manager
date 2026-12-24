@@ -23,6 +23,8 @@ public static class MeterReadingRules
 {
     private static readonly CultureInfo VietnameseCulture = CultureInfo.GetCultureInfo("vi-VN");
 
+    private sealed record IndexEntry(int RoomId, int Period, int BillId, decimal Electric, decimal Water, MeterIndexSource Source);
+
     /// <summary>
     /// Khóa so sánh kỳ: Year * 100 + Month
     /// </summary>
@@ -45,8 +47,9 @@ public static class MeterReadingRules
     }
 
     /// <summary>
-    /// Đề xuất chỉ số cũ cho mọi phòng (hoặc các phòng chỉ định): ưu tiên bản ghi chỉ số gần nhất trước kỳ,
-    /// sau đó hóa đơn gần nhất trước kỳ, cuối cùng là không có dữ liệu
+    /// Đề xuất chỉ số cũ cho mọi phòng (hoặc các phòng chỉ định): lấy kỳ gần nhất trước kỳ trong cả bản ghi chỉ số
+    /// và hóa đơn, xét riêng điện và nước. Cùng kỳ có cả hai thì lấy hóa đơn vì đó là số đã thu tiền; chỉ số 0 trên
+    /// hóa đơn bị bỏ qua (hóa đơn lập tay chỉ thu tiền phòng để chỉ số 0)
     /// </summary>
     public static async Task<Dictionary<int, PreviousMeterIndex>> LoadPreviousIndicesAsync(
         DormitoryDbContext context, int month, int year, IReadOnlyCollection<int>? roomIds = null)
@@ -66,38 +69,36 @@ public static class MeterReadingRules
 
         var allRoomIds = await roomQuery.ToListAsync();
 
-        // Cột decimal lưu dạng TEXT trong SQLite → chọn bản ghi mới nhất phía client
-        var latestReadings = (await readingQuery
+        // Cột decimal lưu dạng TEXT trong SQLite → so sánh phía client
+        var readings = (await readingQuery
                 .Select(r => new { r.RoomId, r.Month, r.Year, r.NewElectricIndex, r.NewWaterIndex })
                 .ToListAsync())
-            .GroupBy(r => r.RoomId)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.Year * 100 + r.Month).First());
+            .Select(r => new IndexEntry(r.RoomId, PeriodKey(r.Month, r.Year), 0, r.NewElectricIndex, r.NewWaterIndex, MeterIndexSource.PreviousReading));
 
-        var latestBills = (await billQuery
+        var bills = (await billQuery
                 .Select(b => new { b.Id, b.RoomId, b.Month, b.Year, b.NewElectricIndex, b.NewWaterIndex })
                 .ToListAsync())
-            .GroupBy(b => b.RoomId)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.Year * 100 + b.Month).ThenByDescending(b => b.Id).First());
+            .Select(b => new IndexEntry(b.RoomId, PeriodKey(b.Month, b.Year), b.Id, b.NewElectricIndex, b.NewWaterIndex, MeterIndexSource.LastBill));
+
+        // Mới nhất đứng trước; cùng kỳ thì hóa đơn (Id > 0) đứng trước bản ghi chỉ số (Id = 0)
+        var history = readings.Concat(bills)
+            .OrderByDescending(e => e.Period)
+            .ThenByDescending(e => e.BillId)
+            .ToLookup(e => e.RoomId);
 
         var result = new Dictionary<int, PreviousMeterIndex>(allRoomIds.Count);
         foreach (var roomId in allRoomIds)
         {
-            var index = new PreviousMeterIndex { RoomId = roomId, Source = MeterIndexSource.None };
+            var electric = history[roomId].FirstOrDefault(e => e.BillId == 0 || e.Electric > 0);
+            var water = history[roomId].FirstOrDefault(e => e.BillId == 0 || e.Water > 0);
 
-            if (latestReadings.TryGetValue(roomId, out var reading))
+            result[roomId] = new PreviousMeterIndex
             {
-                index.ElectricIndex = reading.NewElectricIndex;
-                index.WaterIndex = reading.NewWaterIndex;
-                index.Source = MeterIndexSource.PreviousReading;
-            }
-            else if (latestBills.TryGetValue(roomId, out var bill))
-            {
-                index.ElectricIndex = bill.NewElectricIndex;
-                index.WaterIndex = bill.NewWaterIndex;
-                index.Source = MeterIndexSource.LastBill;
-            }
-
-            result[roomId] = index;
+                RoomId = roomId,
+                ElectricIndex = electric?.Electric,
+                WaterIndex = water?.Water,
+                Source = (electric ?? water)?.Source ?? MeterIndexSource.None
+            };
         }
 
         return result;

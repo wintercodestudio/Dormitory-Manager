@@ -11,15 +11,22 @@ namespace Dormitory.Infrastructure.Data;
 public static class DataSeeder
 {
     /// <summary>
+    /// Tạo CSDL nếu chưa có và nâng cấp CSDL cũ lên lược đồ hiện tại
+    /// </summary>
+    public static async Task EnsureSchemaAsync(DormitoryDbContext context)
+    {
+        await context.Database.EnsureCreatedAsync();
+
+        // Tạo bù các cột, bảng mới (Phase 10, 11...) cho CSDL cũ đã tồn tại mà EnsureCreated bỏ qua
+        await DatabaseSchemaUpgrader.UpgradeAsync(context);
+    }
+
+    /// <summary>
     /// Thực hiện seed dữ liệu khởi tạo
     /// </summary>
     public static async Task SeedAsync(DormitoryDbContext context)
     {
-        // Đảm bảo cấu trúc database đã được khởi tạo
-        await context.Database.EnsureCreatedAsync();
-
-        // Tạo bù các bảng mới (Phase 10, 11...) cho CSDL cũ đã tồn tại mà EnsureCreated bỏ qua
-        await DatabaseSchemaUpgrader.UpgradeAsync(context);
+        await EnsureSchemaAsync(context);
 
         // 1. Khởi tạo tài khoản quản trị viên nếu chưa có
         if (!await context.Users.AnyAsync())
@@ -488,6 +495,14 @@ public static class DataSeeder
         }
 
         // 5. Khởi tạo biểu giá điện nước mặc định (độc lập với các khối trên để DB cũ đã có dữ liệu vẫn nhận biểu giá)
+        await SeedDefaultTariffsAsync(context);
+    }
+
+    /// <summary>
+    /// Nạp biểu giá điện nước mặc định nếu chưa có biểu giá nào
+    /// </summary>
+    public static async Task SeedDefaultTariffsAsync(DormitoryDbContext context)
+    {
         if (!await context.UtilityTariffs.AnyAsync())
         {
             context.UtilityTariffs.AddRange(CreateDefaultUtilityTariffs());

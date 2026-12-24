@@ -19,12 +19,18 @@ public class BillDto
     public decimal NewElectricIndex { get; set; }
     public decimal ElectricRate { get; set; }
     public decimal ElectricUsage => Math.Max(0, NewElectricIndex - OldElectricIndex);
-    public decimal ElectricFee => ElectricUsage * ElectricRate;
+    public decimal ElectricFee => ElectricAmount ?? ElectricUsage * ElectricRate;
     public decimal OldWaterIndex { get; set; }
     public decimal NewWaterIndex { get; set; }
     public decimal WaterRate { get; set; }
     public decimal WaterUsage => Math.Max(0, NewWaterIndex - OldWaterIndex);
-    public decimal WaterFee => WaterUsage * WaterRate;
+    public decimal WaterFee => WaterAmount ?? WaterUsage * WaterRate;
+    /// <summary>Tiền điện lưu sẵn khi lập hóa đơn theo biểu giá; null: tính theo chỉ số × đơn giá</summary>
+    public decimal? ElectricAmount { get; set; }
+    /// <summary>Tiền nước lưu sẵn khi lập hóa đơn theo biểu giá; null: tính theo chỉ số × đơn giá</summary>
+    public decimal? WaterAmount { get; set; }
+    /// <summary>Chi tiết từng bậc giá tại lúc lập hóa đơn (JSON)</summary>
+    public string? UtilityChargeDetails { get; set; }
     public decimal OtherServiceFee { get; set; }
     public decimal TotalAmount => RoomFee + ElectricFee + WaterFee + OtherServiceFee;
     public BillStatus Status { get; set; }

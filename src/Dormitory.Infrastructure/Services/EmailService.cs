@@ -401,14 +401,14 @@ public class EmailService : IEmailService
                         <td class=""num"">{bill.RoomFee:N0}</td>
                     </tr>
                     <tr>
-                        <td>Tiền điện ({bill.OldElectricIndex:N0} ➔ {bill.NewElectricIndex:N0} kWh)</td>
-                        <td class=""num"">{bill.ElectricUsage:N0} kWh</td>
+                        <td>Tiền điện ({bill.OldElectricIndex:#,##0.##} ➔ {bill.NewElectricIndex:#,##0.##} kWh)</td>
+                        <td class=""num"">{bill.ElectricUsage:#,##0.##} kWh</td>
                         <td class=""num"">{bill.ElectricRate:N0}</td>
                         <td class=""num"">{bill.ElectricFee:N0}</td>
                     </tr>
                     <tr>
-                        <td>Tiền nước ({bill.OldWaterIndex:N0} ➔ {bill.NewWaterIndex:N0} m³)</td>
-                        <td class=""num"">{bill.WaterUsage:N0} m³</td>
+                        <td>Tiền nước ({bill.OldWaterIndex:#,##0.##} ➔ {bill.NewWaterIndex:#,##0.##} m³)</td>
+                        <td class=""num"">{bill.WaterUsage:#,##0.##} m³</td>
                         <td class=""num"">{bill.WaterRate:N0}</td>
                         <td class=""num"">{bill.WaterFee:N0}</td>
                     </tr>

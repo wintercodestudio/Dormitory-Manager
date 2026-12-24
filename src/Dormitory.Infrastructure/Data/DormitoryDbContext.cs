@@ -169,6 +169,9 @@ public class DormitoryDbContext : DbContext, IDormitoryDbContext
             entity.Property(b => b.OldWaterIndex).HasPrecision(18, 2);
             entity.Property(b => b.NewWaterIndex).HasPrecision(18, 2);
             entity.Property(b => b.WaterRate).HasPrecision(18, 2);
+            entity.Property(b => b.ElectricAmount).HasPrecision(18, 2);
+            entity.Property(b => b.WaterAmount).HasPrecision(18, 2);
+            entity.Property(b => b.UtilityChargeDetails).HasMaxLength(4000);
             entity.Property(b => b.OtherServiceFee).HasPrecision(18, 2);
             entity.Property(b => b.Note).HasMaxLength(500);
             entity.HasIndex(b => b.BillCode).IsUnique();

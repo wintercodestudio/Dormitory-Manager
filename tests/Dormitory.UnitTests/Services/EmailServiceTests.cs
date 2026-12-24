@@ -330,4 +330,20 @@ public class EmailServiceTests : IDisposable
         service.LastGeneratedHtmlBody.Should().Contain("Vietcombank");
         service.LastGeneratedHtmlBody.Should().Contain("0123456789");
     }
+
+    [Fact]
+    public void GenerateBillInvoiceHtml_DecimalIndices_ShouldNotBeRounded()
+    {
+        var bill = new Bill
+        {
+            BillCode = "HD-202611-A101", Month = 11, Year = 2026,
+            OldElectricIndex = 1000, NewElectricIndex = 1012.5m, ElectricRate = 3500,
+            OldWaterIndex = 10.25m, NewWaterIndex = 15.75m, WaterRate = 15000
+        };
+
+        var html = EmailService.GenerateBillInvoiceHtml(bill, "Nguyễn Văn A");
+
+        html.Should().Contain($"{1000m:N0} ➔ {1012.5m:#,##0.##} kWh").And.Contain($"{12.5m:0.##} kWh</td>");
+        html.Should().Contain($"{10.25m:0.##} ➔ {15.75m:0.##} m³").And.Contain($"{5.5m:0.##} m³</td>");
+    }
 }

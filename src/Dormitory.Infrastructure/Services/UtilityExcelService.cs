@@ -81,8 +81,8 @@ public class UtilityExcelService : IUtilityExcelService
 
             if (previous.TryGetValue(room.Id, out var index) && index.Source != MeterIndexSource.None)
             {
-                sheet.Cell(row, ColOldElectric).Value = index.ElectricIndex ?? 0;
-                sheet.Cell(row, ColOldWater).Value = index.WaterIndex ?? 0;
+                sheet.Cell(row, ColOldElectric).Value = index.ElectricIndex;
+                sheet.Cell(row, ColOldWater).Value = index.WaterIndex;
             }
 
             row++;
@@ -498,8 +498,10 @@ public class UtilityExcelService : IUtilityExcelService
             // 4) Chỉ số cũ: ưu tiên giá trị hệ thống
             previous.TryGetValue(room.Id, out var systemIndex);
             row.OldIndexSource = systemIndex?.Source ?? MeterIndexSource.None;
-            row.OldElectricIndex = ResolveOldIndex(row, "Điện", row.OldElectricIndex, systemIndex?.ElectricIndex, systemIndex?.Source);
-            row.OldWaterIndex = ResolveOldIndex(row, "Nước", row.OldWaterIndex, systemIndex?.WaterIndex, systemIndex?.Source);
+            row.SystemOldElectricIndex = systemIndex?.ElectricIndex;
+            row.SystemOldWaterIndex = systemIndex?.WaterIndex;
+            row.OldElectricIndex = ResolveOldIndex(row, "Điện", row.OldElectricIndex, systemIndex?.ElectricIndex);
+            row.OldWaterIndex = ResolveOldIndex(row, "Nước", row.OldWaterIndex, systemIndex?.WaterIndex);
 
             // 5) Chỉ số mới phải ≥ chỉ số cũ
             if (row.NewElectricIndex.HasValue && row.OldElectricIndex.HasValue && row.NewElectricIndex < row.OldElectricIndex)
@@ -574,15 +576,14 @@ public class UtilityExcelService : IUtilityExcelService
     }
 
     private static decimal? ResolveOldIndex(
-        MeterReadingImportRow row, string label, decimal? fileValue, decimal? systemValue, MeterIndexSource? source)
+        MeterReadingImportRow row, string label, decimal? fileValue, decimal? systemValue)
     {
-        if (source is null or MeterIndexSource.None)
+        if (systemValue is not { } value)
         {
             // Chưa có dữ liệu hệ thống → dùng giá trị trong tệp (trống = 0)
             return fileValue ?? 0;
         }
 
-        var value = systemValue ?? 0;
         if (fileValue.HasValue && fileValue.Value != value)
         {
             row.Warnings.Add(
@@ -627,17 +628,18 @@ public class UtilityExcelService : IUtilityExcelService
 
         // Chỉ số cũ của hệ thống có thể đã đổi sau khi xem trước (sửa / ghi thêm / xóa kỳ trước).
         // Lúc xem trước có nguồn hệ thống mà nay không còn → không suy lại được giá trị trong tệp, phải xem trước lại
-        var currentSource = previous.TryGetValue(roomId, out var system) ? system.Source : MeterIndexSource.None;
-        var historyRemoved = row.OldIndexSource != MeterIndexSource.None && currentSource == MeterIndexSource.None;
-        var valueChanged = currentSource != MeterIndexSource.None &&
-                           ((system!.ElectricIndex ?? 0) != oldElectric || (system.WaterIndex ?? 0) != oldWater);
-        if (historyRemoved || valueChanged)
+        previous.TryGetValue(roomId, out var system);
+        if (OldIndexChanged(row.SystemOldElectricIndex, system?.ElectricIndex, oldElectric) ||
+            OldIndexChanged(row.SystemOldWaterIndex, system?.WaterIndex, oldWater))
         {
             return "Chỉ số cũ đã thay đổi từ lúc xem trước, hãy xem trước lại tệp.";
         }
 
         return null;
     }
+
+    private static bool OldIndexChanged(decimal? systemAtPreview, decimal? systemNow, decimal usedValue) =>
+        systemNow.HasValue ? systemNow.Value != usedValue : systemAtPreview.HasValue;
 
     private static bool HasValueError(MeterReadingImportRow row, string? columnName = null) =>
         row.Errors.Any(e => columnName == null || e.StartsWith(columnName, StringComparison.Ordinal));

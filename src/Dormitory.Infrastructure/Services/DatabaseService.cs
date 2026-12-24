@@ -180,6 +180,12 @@ public class DatabaseService : IDatabaseService
                 return false;
             }
 
+            // Nâng cấp ngay trên file tạm: nếu lỗi thì CSDL đang dùng chưa bị đụng tới
+            if (!await TryUpgradeBackupAsync(tempRestorePath))
+            {
+                return false;
+            }
+
             // 3. Giải phóng mọi kết nối mở trong pool tới CSDL SQLite
             if (_context is DbContext dbContext)
             {
@@ -217,6 +223,9 @@ public class DatabaseService : IDatabaseService
                 try { File.Delete(shmFile); } catch { }
             }
 
+            // 7. Bỏ các thực thể của CSDL cũ còn được theo dõi, để lần đọc sau lấy dữ liệu vừa khôi phục
+            (_context as DbContext)?.ChangeTracker.Clear();
+
             return true;
         }
         catch
@@ -231,6 +240,35 @@ public class DatabaseService : IDatabaseService
                 try { File.Delete(tempRestorePath); } catch { }
             }
         }
+    }
+
+    /// <summary>
+    /// Nâng cấp tệp sao lưu (có thể từ phiên bản cũ) lên lược đồ hiện tại và nạp biểu giá mặc định nếu thiếu.
+    /// Trả về false nếu tệp không phải CSDL của ứng dụng
+    /// </summary>
+    private static async Task<bool> TryUpgradeBackupAsync(string filePath)
+    {
+        // Không dùng pool để kết nối đóng hẳn (WAL được gộp vào tệp) trước khi sao chép
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = filePath, Pooling = false }.ToString();
+        await using var context = new DormitoryDbContext(
+            new DbContextOptionsBuilder<DormitoryDbContext>().UseSqlite(connectionString).Options);
+
+        var coreTables = await context.Database
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name IN ('Users', 'Rooms', 'Bills')")
+            .SingleAsync();
+        if (coreTables < 3)
+        {
+            return false;
+        }
+
+        await DatabaseSchemaUpgrader.UpgradeAsync(context);
+        await DataSeeder.SeedDefaultTariffsAsync(context);
+
+        // Đọc thử: SQLite không báo lỗi khi tạo index trên cột không tồn tại, nên bảng thiếu cột chỉ lộ ra khi đọc
+        await context.Users.AsNoTracking().FirstOrDefaultAsync();
+        await context.Rooms.AsNoTracking().FirstOrDefaultAsync();
+        await context.Bills.AsNoTracking().FirstOrDefaultAsync();
+        return true;
     }
 
     /// <summary>
