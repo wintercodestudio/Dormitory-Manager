@@ -201,17 +201,17 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <Button Content="✏️" 
                                                 ToolTip.Tip="Chỉnh sửa thiết bị"
-                                                Command="{Binding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).EditEquipmentItemCommand}"
+                                                Command="{CompiledBinding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).EditEquipmentItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                         <Button Content="⚠️" 
                                                 ToolTip.Tip="Báo hỏng / sự cố"
-                                                Command="{Binding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).ReportIssueItemCommand}"
+                                                Command="{CompiledBinding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).ReportIssueItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
-                                        <Button Content="🗑️" 
+                                        <Button Content="🗑" 
                                                 ToolTip.Tip="Xóa thiết bị"
-                                                Command="{Binding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).DeleteEquipmentItemCommand}"
+                                                Command="{CompiledBinding #EquipmentViewRoot.((vm:EquipmentListViewModel)DataContext).DeleteEquipmentItemCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="6,4" FontSize="12"/>
                                     </StackPanel>

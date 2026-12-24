@@ -106,19 +106,19 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <Button Content="💳 VietQR"
                                                 ToolTip.Tip="Mở cửa sổ quét mã VietQR động thanh toán tại quầy"
-                                                Command="{Binding #BillViewRoot.((vm:BillListViewModel)DataContext).OpenVietQrDialogCommand}"
+                                                Command="{CompiledBinding #BillViewRoot.((vm:BillListViewModel)DataContext).OpenVietQrDialogCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="8,3" FontSize="11"
                                                 Background="#107C41"
                                                 Foreground="White"/>
                                         <Button Content="📄 In PDF"
                                                 ToolTip.Tip="In phiếu thu tiền phòng &amp; dịch vụ định dạng PDF"
-                                                Command="{Binding #BillViewRoot.((vm:BillListViewModel)DataContext).ExportBillPdfCommand}"
+                                                Command="{CompiledBinding #BillViewRoot.((vm:BillListViewModel)DataContext).ExportBillPdfCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="8,3" FontSize="11"/>
                                         <Button Content="📧 Gửi mail"
                                                 ToolTip.Tip="Gửi email thông báo kèm tệp PDF phiếu thu tới sinh viên"
-                                                Command="{Binding #BillViewRoot.((vm:BillListViewModel)DataContext).SendBillEmailCommand}"
+                                                Command="{CompiledBinding #BillViewRoot.((vm:BillListViewModel)DataContext).SendBillEmailCommand}"
                                                 CommandParameter="{Binding}"
                                                 Padding="8,3" FontSize="11"
                                                 Background="#0078D4"
