@@ -229,7 +229,7 @@ public class UtilityMeterReading
 - **Nguồn chân lý:** `UtilityMeterReading`. `Bill` chỉ **sao chép (snapshot)** chỉ số tại thời điểm sinh hóa đơn. Hóa đơn tạo tay qua `CreateBillAsync` giữ nguyên hành vi cũ, không tạo/sửa bản ghi chỉ số.
 - **Chỉ số cũ của kỳ (Month, Year)** cho một phòng, xét **riêng điện và nước** (sửa 2026-12-25, trước đây bản ghi chỉ số luôn thắng nên có thể thu tiền hai lần):
   1. Lấy `NewIndex` của kỳ **gần nhất trước** kỳ (so sánh `Year*100 + Month`) trong cả bản ghi chỉ số (`PreviousReading`) và hóa đơn (`LastBill`); cùng kỳ có cả hai thì theo hóa đơn, vì đó là số đã thu tiền;
-  2. Bỏ qua hóa đơn không ghi số công tơ: chỉ số mới = 0, hoặc chỉ số cũ = 0 mà chỉ số mới thấp hơn một bản ghi chỉ số đã có (nhập lượng tiêu thụ kiểu 0 → 65);
+  2. Bỏ qua hóa đơn không ghi số công tơ: chỉ số mới = 0, hoặc chỉ số cũ = 0 mà chỉ số mới thấp hơn số công tơ đã ghi trước đó, trên bản ghi chỉ số hoặc hóa đơn khác (nhập lượng tiêu thụ kiểu 0 → 65);
   3. Không có → `null`, `MeterIndexSource.None`; tính từ 0 thì phải cảnh báo.
 - **Ghi lại / nhập lại:** bản ghi cùng `(RoomId, Month, Year)` chưa lập hóa đơn → ghi đè (cảnh báo "Sẽ ghi đè"); đã lập hóa đơn → **lỗi** "Phòng đã được lập hóa đơn kỳ này". Không xóa được bản ghi đã lập hóa đơn.
 - **Cảnh báo đột biến:** lấy các bản ghi của phòng **trước** kỳ, sắp giảm dần theo `(Year, Month)`, lọc `usage > 0` (phía client), lấy tối đa **3** bản → trung bình `avg`. Không có lịch sử → không cảnh báo. Cảnh báo khi `usage > avg × 1.5` (lớn hơn **nghiêm ngặt**). Tính riêng điện và nước. Hằng số đặt trong `Dormitory.Application.Common.UtilityConstants`: `AnomalyThresholdRatio = 1.5m`, `AnomalyLookbackPeriods = 3`. `AnomalyNotes` ví dụ: `"Điện: 320 kWh, gấp 2,1 lần TB 3 kỳ trước (152 kWh)"`.

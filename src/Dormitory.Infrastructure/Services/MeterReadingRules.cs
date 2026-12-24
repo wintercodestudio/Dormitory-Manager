@@ -107,7 +107,7 @@ public static class MeterReadingRules
 
     /// <summary>
     /// Chọn chỉ số mới nhất dùng được. Bỏ qua hóa đơn lập tay không ghi số trên công tơ: chỉ số mới bằng 0 (chỉ thu tiền
-    /// phòng), hoặc bắt đầu từ 0 mà lại thấp hơn bản ghi chỉ số đã có (nhập lượng tiêu thụ kiểu 0 → 65)
+    /// phòng), hoặc bắt đầu từ 0 mà lại thấp hơn số công tơ đã ghi trước đó (nhập lượng tiêu thụ kiểu 0 → 65)
     /// </summary>
     private static IndexEntry? PickLatestIndex(
         IEnumerable<IndexEntry> newestFirst, Func<IndexEntry, decimal> oldIndex, Func<IndexEntry, decimal> newIndex)
@@ -116,7 +116,7 @@ public static class MeterReadingRules
         return entries.FirstOrDefault(e =>
             e.BillId == 0 ||
             (newIndex(e) > 0 &&
-             (oldIndex(e) > 0 || !entries.Any(r => r.BillId == 0 && r.Period <= e.Period && newIndex(r) > newIndex(e)))));
+             (oldIndex(e) > 0 || !entries.Any(r => (r.BillId == 0 || oldIndex(r) > 0) && r.Period <= e.Period && newIndex(r) > newIndex(e)))));
     }
 
     /// <summary>

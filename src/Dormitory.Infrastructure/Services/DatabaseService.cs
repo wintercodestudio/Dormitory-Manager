@@ -210,7 +210,11 @@ public class DatabaseService : IDatabaseService
                 // 5. Giữ CSDL hiện tại thành file .bak (gộp WAL trước để không thiếu dữ liệu mới nhất)
                 if (File.Exists(dbPath))
                 {
-                    await TryCheckpointAsync(dbPath);
+                    if (!await TryCheckpointAsync(dbPath))
+                    {
+                        return false;
+                    }
+
                     File.Copy(dbPath, $"{dbPath}.bak", overwrite: true);
                 }
 
@@ -247,9 +251,10 @@ public class DatabaseService : IDatabaseService
     }
 
     /// <summary>
-    /// Gộp nhật ký WAL vào tệp CSDL chính. CSDL đang hỏng thì bỏ qua để người dùng vẫn phục hồi được
+    /// Gộp nhật ký WAL vào tệp CSDL chính. CSDL đang hỏng thì bỏ qua để người dùng vẫn phục hồi được.
+    /// Trả về false nếu kết nối khác đang dùng CSDL nên chưa gộp hết: xóa WAL lúc này sẽ mất dữ liệu mới nhất
     /// </summary>
-    private static async Task TryCheckpointAsync(string dbPath)
+    private static async Task<bool> TryCheckpointAsync(string dbPath)
     {
         try
         {
@@ -258,10 +263,12 @@ public class DatabaseService : IDatabaseService
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            await command.ExecuteNonQueryAsync();
+            // Cột đầu của kết quả = 1 khi bị kết nối khác chặn (SQLite không báo lỗi trong trường hợp này)
+            return Convert.ToInt64(await command.ExecuteScalarAsync()) == 0;
         }
         catch (SqliteException)
         {
+            return true;
         }
     }
 

@@ -519,4 +519,17 @@ public class MeterReadingServiceTests : IDisposable
         using var fresh = new DormitoryDbContext(_options);
         (await fresh.UtilityMeterReadings.SingleAsync()).NewElectricIndex.Should().Be(10);
     }
+
+    [Fact]
+    public async Task GetPreviousIndices_OnlyBills_BillEnteredFromZeroAsConsumption_ShouldKeepEarlierBillIndex()
+    {
+        var room = await AddRoomAsync("P110");
+        await AddBillAsync(room.Id, 9, 2026, 1265, 90, "HD-09", oldE: 1200, oldW: 80);
+        await AddBillAsync(room.Id, 10, 2026, 65, 10, "HD-10");
+
+        var result = await _service.GetPreviousIndicesAsync(11, 2026);
+
+        result[room.Id].ElectricIndex.Should().Be(1265);
+        result[room.Id].WaterIndex.Should().Be(90);
+    }
 }

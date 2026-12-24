@@ -443,4 +443,30 @@ public class DatabaseServiceTests : IDisposable
             new DbContextOptionsBuilder<DormitoryDbContext>().UseSqlite($"Data Source={_tempDbPath}.bak;Pooling=False").Options);
         (await previous.Rooms.CountAsync()).Should().Be(2);
     }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_WalCannotBeMerged_ShouldStopAndKeepCurrentData()
+    {
+        await AddRoomAsync("R108");
+        var backup = await _service.BackupDatabaseAsync();
+        using var reader = new SqliteConnection($"Data Source={_tempDbPath};Pooling=False");
+        await reader.OpenAsync();
+        using (var command = reader.CreateCommand())
+        {
+            // Giữ một lượt đọc cũ đang mở: WAL chứa phòng R109 không gộp được vào tệp chính
+            command.CommandText = "PRAGMA journal_mode=WAL; BEGIN; SELECT COUNT(*) FROM \"Rooms\";";
+            await command.ExecuteScalarAsync();
+            command.CommandText = "SELECT COUNT(*) FROM \"Rooms\";";
+            await command.ExecuteScalarAsync();
+            await AddRoomAsync("R109");
+
+            (await _service.RestoreDatabaseAsync(backup)).Should().BeFalse();
+
+            command.CommandText = "ROLLBACK;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        _context.ChangeTracker.Clear();
+        (await _context.Rooms.CountAsync()).Should().Be(2);
+    }
 }
