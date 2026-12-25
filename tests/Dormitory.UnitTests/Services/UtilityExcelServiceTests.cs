@@ -646,7 +646,7 @@ public class UtilityExcelServiceTests : IDisposable
         await AddReadingAsync(room.Id, 10, 0, 100, 0, 10);
         var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 0, 150, 0, 15, null }));
         preview.Rows.Single().OldElectricIndex.Should().Be(100);
-        preview.Rows.Single().OldIndexSource.Should().Be(MeterIndexSource.PreviousReading);
+        preview.Rows.Single().SystemOldElectricIndex.Should().Be(100);
 
         // Sau khi xem trước, bản ghi lịch sử duy nhất bị xóa (không có hóa đơn dự phòng) → nguồn về None
         using (var other = new DormitoryDbContext(_options))
@@ -660,5 +660,41 @@ public class UtilityExcelServiceTests : IDisposable
         result.Failed.Should().Be(1);
         result.Errors.Single().Should().Contain("Chỉ số cũ đã thay đổi");
         (await new DormitoryDbContext(_options).UtilityMeterReadings.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ImportAndTemplate_OnlyWaterHasSystemIndex_ShouldKeepElectricValueFromFile()
+    {
+        // Hóa đơn kỳ trước chỉ có chỉ số nước: điện chưa có dữ liệu hệ thống nên không được ép về 0
+        var room = await AddRoomAsync("P101");
+        await AddBillAsync(room.Id, 10, 0, 10);
+
+        using (var workbook = new XLWorkbook(new MemoryStream(await _service.ExportMeterReadingTemplateAsync(Month, Year))))
+        {
+            var sheet = workbook.Worksheets.First();
+            sheet.Cell(2, 4).IsEmpty().Should().BeTrue();
+            sheet.Cell(2, 6).GetValue<decimal>().Should().Be(10);
+        }
+
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", 1200, 1250, 10, 15, null }));
+        preview.Rows.Single().OldElectricIndex.Should().Be(1200);
+        var result = await _service.CommitImportAsync(preview);
+
+        result.Errors.Should().BeEmpty();
+        result.Inserted.Should().Be(1);
+        using var fresh = new DormitoryDbContext(_options);
+        (await fresh.UtilityMeterReadings.SingleAsync()).ElectricUsage.Should().Be(50);
+    }
+
+    [Fact]
+    public async Task Preview_NoHistoryAndBlankOldIndex_ShouldWarnThatUsageStartsFromZero()
+    {
+        var room = await AddRoomAsync("P101");
+
+        var preview = await PreviewAsync(BuildWorkbook(new object?[] { room.Id, "Tòa A", "P101", null, 1250, 10, 15, null }));
+
+        var row = preview.Rows.Single();
+        row.IsValid.Should().BeTrue();
+        row.Warnings.Should().ContainSingle().Which.Should().StartWith("Điện cũ trống");
     }
 }

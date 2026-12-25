@@ -1,5 +1,6 @@
 using System;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Dormitory.Application.Interfaces;
@@ -116,6 +117,24 @@ public partial class App : Avalonia.Application
             return;
         }
 
+        // Nâng cấp CSDL lỗi thì mọi màn hình đọc dữ liệu đều hỏng: báo rõ cho người dùng và dừng tại đây
+        try
+        {
+            using var scope = Services.CreateScope();
+            await DataSeeder.EnsureSchemaAsync(scope.ServiceProvider.GetRequiredService<DormitoryDbContext>());
+        }
+        catch (Exception ex)
+        {
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime failedDesktop)
+            {
+                failedDesktop.MainWindow = CreateStartupErrorWindow(
+                    DatabasePathResolver.ResolveDatabasePathFromConnectionString(connectionString), ex);
+            }
+
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         // Tự động seed dữ liệu mẫu ban đầu
         try
         {
@@ -154,4 +173,18 @@ public partial class App : Avalonia.Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>
+    /// Cửa sổ báo lỗi khi không mở hoặc không nâng cấp được CSDL lúc khởi động
+    /// </summary>
+    public static MessageDialogWindow CreateStartupErrorWindow(string databasePath, Exception exception) =>
+        new("Không mở được cơ sở dữ liệu",
+            $"Ứng dụng chưa thể khởi động vì không mở hoặc nâng cấp được cơ sở dữ liệu. Dữ liệu của bạn chưa bị xóa.\n\n" +
+            $"Tệp dữ liệu: {databasePath}\n" +
+            $"Bản dự phòng của lần phục hồi gần nhất (nếu có): {databasePath}.bak\n\n" +
+            $"Hãy giữ nguyên các tệp này và gửi nội dung lỗi cho người hỗ trợ.\n\nLỗi: {exception.Message}")
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ShowInTaskbar = true
+        };
 }

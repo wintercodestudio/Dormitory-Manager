@@ -65,7 +65,7 @@ public class Bill
     /// <summary>
     /// Thành tiền điện (VND)
     /// </summary>
-    public decimal ElectricFee => ElectricUsage * ElectricRate;
+    public decimal ElectricFee => ElectricAmount ?? ElectricUsage * ElectricRate;
 
     /// <summary>
     /// Chỉ số đồng hồ nước cũ (m3)
@@ -90,7 +90,22 @@ public class Bill
     /// <summary>
     /// Thành tiền nước (VND)
     /// </summary>
-    public decimal WaterFee => WaterUsage * WaterRate;
+    public decimal WaterFee => WaterAmount ?? WaterUsage * WaterRate;
+
+    /// <summary>
+    /// Tiền điện lưu sẵn khi lập hóa đơn theo biểu giá; null: tính theo chỉ số × đơn giá (hóa đơn cũ, lập tay)
+    /// </summary>
+    public decimal? ElectricAmount { get; set; }
+
+    /// <summary>
+    /// Tiền nước lưu sẵn khi lập hóa đơn theo biểu giá; null: tính theo chỉ số × đơn giá (hóa đơn cũ, lập tay)
+    /// </summary>
+    public decimal? WaterAmount { get; set; }
+
+    /// <summary>
+    /// Chi tiết từng bậc giá tại lúc lập hóa đơn (JSON)
+    /// </summary>
+    public string? UtilityChargeDetails { get; set; }
 
     /// <summary>
     /// Phụ phí dịch vụ khác (vệ sinh, internet, bảo vệ)

@@ -12,8 +12,7 @@ namespace Dormitory.Infrastructure.Data;
 /// tạo bù các bảng / index còn thiếu và an toàn khi chạy lặp lại nhiều lần.
 /// </para>
 /// <para>
-/// Giới hạn: không thêm cột mới vào bảng đã có. Khi bổ sung cột cho bảng cũ phải viết thêm lệnh
-/// <c>ALTER TABLE ... ADD COLUMN</c> có kiểm tra <c>PRAGMA table_info</c> trước.
+/// Cột mới của bảng đã có không tự được thêm: phải khai báo trong <see cref="AddedBillColumns"/>.
 /// </para>
 /// </summary>
 public static class DatabaseSchemaUpgrader
@@ -25,15 +24,38 @@ public static class DatabaseSchemaUpgrader
         new(@"^CREATE (UNIQUE )?INDEX """, RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Tạo bù các bảng và index còn thiếu so với model EF Core hiện tại (idempotent, chạy trong một transaction)
+    /// Các cột thêm vào bảng <c>Bills</c> sau v2.6 (đều cho phép NULL; decimal và chuỗi đều lưu dạng TEXT trong SQLite)
+    /// </summary>
+    private static readonly string[] AddedBillColumns = { "ElectricAmount", "WaterAmount", "UtilityChargeDetails" };
+
+    /// <summary>
+    /// Tạo bù các cột, bảng và index còn thiếu so với model EF Core hiện tại (idempotent, chạy trong một transaction)
     /// </summary>
     public static async Task UpgradeAsync(DormitoryDbContext context)
     {
         var script = MakeIdempotent(context.Database.GenerateCreateScript());
 
         await using var transaction = await context.Database.BeginTransactionAsync();
+        // Thêm cột trước: script bên dưới có thể tạo index trỏ vào cột mới
+        await AddMissingBillColumnsAsync(context);
         await context.Database.ExecuteSqlRawAsync(script);
         await transaction.CommitAsync();
+    }
+
+    private static async Task AddMissingBillColumnsAsync(DormitoryDbContext context)
+    {
+        var existing = await context.Database
+            .SqlQueryRaw<string>("SELECT name AS \"Value\" FROM pragma_table_info('Bills')")
+            .ToListAsync();
+
+        // Chưa có bảng Bills → script tạo bảng bên dưới đã gồm đủ cột
+        if (existing.Count == 0) return;
+
+        foreach (var column in AddedBillColumns.Except(existing, StringComparer.OrdinalIgnoreCase))
+        {
+            // Tên cột là hằng số nội bộ, không phải dữ liệu người dùng
+            await context.Database.ExecuteSqlRawAsync("ALTER TABLE \"Bills\" ADD COLUMN \"" + column + "\" TEXT NULL;");
+        }
     }
 
     /// <summary>

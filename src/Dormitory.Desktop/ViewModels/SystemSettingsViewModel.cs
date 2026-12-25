@@ -242,7 +242,7 @@ public partial class SystemSettingsViewModel : ViewModelBase
             else
             {
                 StatusMessage = "Phục hồi cơ sở dữ liệu thất bại.";
-                await _dialogService.ShowMessageAsync("Lỗi phục hồi", "Tệp sao lưu không hợp lệ hoặc bị lỗi toàn vẹn dữ liệu. CSDL hiện tại vẫn được giữ nguyên.");
+                await _dialogService.ShowMessageAsync("Lỗi phục hồi", "Tệp sao lưu không hợp lệ, hoặc cơ sở dữ liệu đang bận. CSDL hiện tại vẫn được giữ nguyên. Nếu chắc chắn tệp đúng, hãy khởi động lại ứng dụng rồi thử lại.");
             }
         }
         catch (Exception ex)

@@ -180,6 +180,12 @@ public class DatabaseService : IDatabaseService
                 return false;
             }
 
+            // Nâng cấp ngay trên file tạm: nếu lỗi thì CSDL đang dùng chưa bị đụng tới
+            if (!await TryUpgradeBackupAsync(tempRestorePath))
+            {
+                return false;
+            }
+
             // 3. Giải phóng mọi kết nối mở trong pool tới CSDL SQLite
             if (_context is DbContext dbContext)
             {
@@ -189,33 +195,44 @@ public class DatabaseService : IDatabaseService
 
             var dbPath = GetDatabaseFilePath();
 
-            // 4. Tạm thời sao lưu tệp CSDL hiện tại thành file .bak phòng hờ rủi ro
-            var backupFilePath = $"{dbPath}.bak";
-            if (File.Exists(dbPath))
-            {
-                File.Copy(dbPath, backupFilePath, overwrite: true);
-            }
-
-            // 5. Ghi đè file phục hồi vào vị trí CSDL chính
             var targetDir = Path.GetDirectoryName(dbPath);
             if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
             {
                 Directory.CreateDirectory(targetDir);
             }
-            File.Copy(tempRestorePath, dbPath, overwrite: true);
 
-            // 6. Xóa các tệp nhật ký WAL cũ nếu tồn tại để tránh xung đột dữ liệu
-            var walFile = $"{dbPath}-wal";
-            if (File.Exists(walFile))
+            // 4. Chép tệp phục hồi sang cạnh CSDL chính trước: hết dung lượng hay lỗi ghi thì CSDL chính chưa bị đụng tới
+            var restoringPath = $"{dbPath}.restoring";
+            try
             {
-                try { File.Delete(walFile); } catch { }
+                File.Copy(tempRestorePath, restoringPath, overwrite: true);
+
+                // 5. Giữ CSDL hiện tại thành file .bak (gộp WAL trước để không thiếu dữ liệu mới nhất)
+                if (File.Exists(dbPath))
+                {
+                    if (!await TryCheckpointAsync(dbPath))
+                    {
+                        return false;
+                    }
+
+                    File.Copy(dbPath, $"{dbPath}.bak", overwrite: true);
+                }
+
+                // 6. Bỏ nhật ký WAL cũ (không xóa được thì dừng, tránh áp nhầm vào dữ liệu mới) rồi thay tệp trong một thao tác
+                File.Delete($"{dbPath}-wal");
+                File.Delete($"{dbPath}-shm");
+                File.Move(restoringPath, dbPath, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(restoringPath))
+                {
+                    try { File.Delete(restoringPath); } catch { }
+                }
             }
 
-            var shmFile = $"{dbPath}-shm";
-            if (File.Exists(shmFile))
-            {
-                try { File.Delete(shmFile); } catch { }
-            }
+            // 7. Bỏ các thực thể của CSDL cũ còn được theo dõi, để lần đọc sau lấy dữ liệu vừa khôi phục
+            (_context as DbContext)?.ChangeTracker.Clear();
 
             return true;
         }
@@ -231,6 +248,57 @@ public class DatabaseService : IDatabaseService
                 try { File.Delete(tempRestorePath); } catch { }
             }
         }
+    }
+
+    /// <summary>
+    /// Gộp nhật ký WAL vào tệp CSDL chính. CSDL đang hỏng thì bỏ qua để người dùng vẫn phục hồi được.
+    /// Trả về false nếu kết nối khác đang dùng CSDL nên chưa gộp hết: xóa WAL lúc này sẽ mất dữ liệu mới nhất
+    /// </summary>
+    private static async Task<bool> TryCheckpointAsync(string dbPath)
+    {
+        try
+        {
+            await using var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString());
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            // Cột đầu của kết quả = 1 khi bị kết nối khác chặn (SQLite không báo lỗi trong trường hợp này)
+            return Convert.ToInt64(await command.ExecuteScalarAsync()) == 0;
+        }
+        catch (SqliteException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Nâng cấp tệp sao lưu (có thể từ phiên bản cũ) lên lược đồ hiện tại và nạp biểu giá mặc định nếu thiếu.
+    /// Trả về false nếu tệp không phải CSDL của ứng dụng
+    /// </summary>
+    private static async Task<bool> TryUpgradeBackupAsync(string filePath)
+    {
+        // Không dùng pool để kết nối đóng hẳn (WAL được gộp vào tệp) trước khi sao chép
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = filePath, Pooling = false }.ToString();
+        await using var context = new DormitoryDbContext(
+            new DbContextOptionsBuilder<DormitoryDbContext>().UseSqlite(connectionString).Options);
+
+        var coreTables = await context.Database
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name IN ('Users', 'Rooms', 'Bills')")
+            .SingleAsync();
+        if (coreTables < 3)
+        {
+            return false;
+        }
+
+        await DatabaseSchemaUpgrader.UpgradeAsync(context);
+        await DataSeeder.SeedDefaultTariffsAsync(context);
+
+        // Đọc thử: SQLite không báo lỗi khi tạo index trên cột không tồn tại, nên bảng thiếu cột chỉ lộ ra khi đọc
+        await context.Users.AsNoTracking().FirstOrDefaultAsync();
+        await context.Rooms.AsNoTracking().FirstOrDefaultAsync();
+        await context.Bills.AsNoTracking().FirstOrDefaultAsync();
+        return true;
     }
 
     /// <summary>

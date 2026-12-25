@@ -214,4 +214,48 @@ public class DatabaseSchemaUpgraderTests : IDisposable
 
         (await _context.UtilityTariffs.CountAsync()).Should().Be(1);
     }
+
+    [Fact]
+    public async Task UpgradeAsync_BillsWithoutUtilityAmountColumns_ShouldAddThemAndKeepOldBillTotals()
+    {
+        var room = new Room { RoomNumber = "U101", Building = "Tòa U", Floor = 1, Capacity = 4, PricePerMonth = 600000 };
+        _context.Bills.Add(new Bill
+        {
+            BillCode = "HD-202610-U101", Room = room, Month = 10, Year = 2026, RoomFee = 600000,
+            NewElectricIndex = 65, ElectricRate = 3500, NewWaterIndex = 12, WaterRate = 15000, OtherServiceFee = 50000,
+            DueDate = new DateTime(2026, 11, 10)
+        });
+        await _context.SaveChangesAsync();
+        foreach (var column in new[] { "ElectricAmount", "WaterAmount", "UtilityChargeDetails" })
+        {
+            _context.Database.ExecuteSqlRaw("ALTER TABLE \"Bills\" DROP COLUMN \"" + column + "\";");
+        }
+
+        await DatabaseSchemaUpgrader.UpgradeAsync(_context);
+        await DatabaseSchemaUpgrader.UpgradeAsync(_context);
+
+        using var fresh = new DormitoryDbContext(_options);
+        var bill = await fresh.Bills.SingleAsync();
+        bill.ElectricAmount.Should().BeNull();
+        bill.TotalAmount.Should().Be(1057500);
+        bill.ElectricAmount = 123565.5m;
+        await fresh.SaveChangesAsync();
+        using var verify = new DormitoryDbContext(_options);
+        (await verify.Bills.SingleAsync()).ElectricFee.Should().Be(123565.5m);
+    }
+
+    [Fact]
+    public async Task UpgradeAsync_FailsHalfway_ShouldRollBackAddedColumns()
+    {
+        DropTables(Phase11Tables);
+        _context.Database.ExecuteSqlRaw("ALTER TABLE \"Bills\" DROP COLUMN \"ElectricAmount\";");
+        // Index trùng tên bảng khiến lệnh CREATE TABLE phía sau lỗi
+        _context.Database.ExecuteSqlRaw("CREATE INDEX \"UtilityTariffs\" ON \"Rooms\" (\"Floor\");");
+
+        var act = () => DatabaseSchemaUpgrader.UpgradeAsync(_context);
+
+        await act.Should().ThrowAsync<SqliteException>();
+        _context.Database.SqlQueryRaw<string>("SELECT name AS \"Value\" FROM pragma_table_info('Bills')")
+            .Should().NotContain("ElectricAmount");
+    }
 }

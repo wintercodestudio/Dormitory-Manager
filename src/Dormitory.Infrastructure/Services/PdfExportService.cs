@@ -245,16 +245,16 @@ public class PdfExportService : IPdfExportService
                 // 2. Tiền điện sinh hoạt
                 table.Cell().Element(RowStyle).AlignCenter().Text("2");
                 table.Cell().Element(RowStyle).Text("Điện sinh hoạt tiêu thụ");
-                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.OldElectricIndex:N0} → {bill.NewElectricIndex:N0}");
-                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.ElectricUsage:N0} kWh");
+                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.OldElectricIndex:#,##0.##} → {bill.NewElectricIndex:#,##0.##}");
+                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.ElectricUsage:#,##0.##} kWh");
                 table.Cell().Element(RowStyle).AlignRight().Text($"{bill.ElectricRate:N0}");
                 table.Cell().Element(RowStyle).AlignRight().Text($"{bill.ElectricFee:N0}").Bold();
 
                 // 3. Tiền nước sinh hoạt
                 table.Cell().Element(RowStyle).AlignCenter().Text("3");
                 table.Cell().Element(RowStyle).Text("Nước sinh hoạt tiêu thụ");
-                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.OldWaterIndex:N0} → {bill.NewWaterIndex:N0}");
-                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.WaterUsage:N0} m³");
+                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.OldWaterIndex:#,##0.##} → {bill.NewWaterIndex:#,##0.##}");
+                table.Cell().Element(RowStyle).AlignCenter().Text($"{bill.WaterUsage:#,##0.##} m³");
                 table.Cell().Element(RowStyle).AlignRight().Text($"{bill.WaterRate:N0}");
                 table.Cell().Element(RowStyle).AlignRight().Text($"{bill.WaterFee:N0}").Bold();
 

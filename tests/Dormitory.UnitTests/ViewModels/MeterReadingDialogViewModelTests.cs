@@ -26,15 +26,17 @@ public class MeterReadingDialogViewModelTests
             {
                 new() { Id = 1, RoomNumber = "101", Building = "A" },
                 new() { Id = 2, RoomNumber = "102", Building = "A" },
-                new() { Id = 3, RoomNumber = "201", Building = "B" }
+                new() { Id = 3, RoomNumber = "201", Building = "B" },
+                new() { Id = 4, RoomNumber = "202", Building = "B" }
             });
 
         _meterService.Setup(m => m.GetPreviousIndicesAsync(11, 2026))
             .ReturnsAsync(new Dictionary<int, PreviousMeterIndex>
             {
-                [1] = new() { RoomId = 1, ElectricIndex = 1200, WaterIndex = 340, Source = MeterIndexSource.PreviousReading },
-                [2] = new() { RoomId = 2, ElectricIndex = 800, WaterIndex = 90, Source = MeterIndexSource.LastBill },
-                [3] = new() { RoomId = 3, Source = MeterIndexSource.None }
+                [1] = new() { RoomId = 1, ElectricIndex = 1200, WaterIndex = 340, ElectricSource = MeterIndexSource.PreviousReading, WaterSource = MeterIndexSource.PreviousReading },
+                [2] = new() { RoomId = 2, ElectricIndex = 800, WaterIndex = 90, ElectricSource = MeterIndexSource.LastBill, WaterSource = MeterIndexSource.LastBill },
+                [3] = new() { RoomId = 3 },
+                [4] = new() { RoomId = 4, WaterIndex = 10, WaterSource = MeterIndexSource.LastBill }
             });
     }
 
@@ -213,5 +215,23 @@ public class MeterReadingDialogViewModelTests
         vm.CancelCommand.Execute(null);
 
         closed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SelectRoom_OnlyWaterHasHistory_ShouldExplainAndWarnAboutElectric()
+    {
+        var vm = CreateNew();
+        await vm.InitializeAsync();
+
+        vm.SelectedRoom = vm.Rooms.Single(r => r.Id == 4);
+        vm.NewElectricIndex = 1200;
+        vm.NewWaterIndex = 15;
+
+        vm.OldWaterIndex.Should().Be(10);
+        vm.OldIndexSourceText.Should().Contain("Điện: chưa có dữ liệu").And.Contain("Nước: lấy từ hóa đơn");
+        vm.WarningMessage.Should().Contain("Điện đang tính từ chỉ số 0").And.NotContain("Nước đang tính");
+
+        vm.OldElectricIndex = 1150;
+        vm.WarningMessage.Should().BeNull();
     }
 }
