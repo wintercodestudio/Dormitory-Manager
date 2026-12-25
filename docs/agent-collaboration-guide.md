@@ -127,8 +127,8 @@ bash scripts/package/build-linux.sh    # Linux Tar.gz
 
 ## 6. Lộ Trình & Tài Liệu Tham Chiếu
 
-- **Kiến trúc chi tiết**: Đọc [docs/architecture.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/architecture.md)
-- **Hướng dẫn sử dụng người dùng**: Đọc [docs/user-guide.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/user-guide.md)
-- **Đóng gói & CI/CD**: Đọc [docs/packaging-and-deployment.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/packaging-and-deployment.md)
-- **Đặc tả Phase 10 (v2.6.0)**: Đọc [docs/phase10/visitor-and-attendance-spec.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/phase10/visitor-and-attendance-spec.md)
-- **Đặc tả Phase 11 (Kế tiếp)**: Đọc [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/phase11/spec-metering-tariffs.md)
+- **Kiến trúc chi tiết**: Đọc [docs/architecture.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/architecture.md)
+- **Hướng dẫn sử dụng người dùng**: Đọc [docs/user-guide.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/user-guide.md)
+- **Đóng gói & CI/CD**: Đọc [docs/packaging-and-deployment.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/packaging-and-deployment.md)
+- **Đặc tả Phase 10 (v2.6.0)**: Đọc [docs/phase10/visitor-and-attendance-spec.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/phase10/visitor-and-attendance-spec.md)
+- **Đặc tả Phase 11 (Kế tiếp)**: Đọc [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/phase11/spec-metering-tariffs.md)

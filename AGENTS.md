@@ -61,7 +61,7 @@ Mọi tác tử AI khi tham gia đọc, viết mã, kiểm thử hoặc review B
   - `tests/Dormitory.UnitTests`: Bộ kiểm thử đơn vị xUnit + FluentAssertions + Moq.
   - `tests/Dormitory.E2ETests`: Bộ kiểm thử tự động Avalonia Headless E2E.
 - **Trạng thái hiện tại**: Đã hoàn thành 100% Phase 1 – 10 (Phiên bản phát hành **`v2.6.0`**, **498/498 tests PASS 100%**).
-- **Mục tiêu kế tiếp**: **Phase 11: Nhập Chỉ Số Điện Nước Theo Lô & Biểu Giá Bậc Thang** (Xem [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/phase11/spec-metering-tariffs.md)).
+- **Mục tiêu kế tiếp**: **Phase 11: Nhập Chỉ Số Điện Nước Theo Lô & Biểu Giá Bậc Thang** (Xem [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/phase11/spec-metering-tariffs.md)).
 
 ---
 
@@ -82,7 +82,7 @@ Mọi tác tử AI khi tham gia đọc, viết mã, kiểm thử hoặc review B
 
 ## 3. Phân Công Vai Trò Giữa Các AI (Multi-Agent Division of Labor)
 
-Dự án áp dụng mô hình phối hợp nhằm **tối ưu hóa token** và phát huy điểm mạnh của từng AI (Chi tiết tại [docs/agent-collaboration-guide.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/agent-collaboration-guide.md)):
+Dự án áp dụng mô hình phối hợp nhằm **tối ưu hóa token** và phát huy điểm mạnh của từng AI (Chi tiết tại [docs/agent-collaboration-guide.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/agent-collaboration-guide.md)):
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -136,9 +136,9 @@ bash scripts/package/build-linux.sh
 
 ## 5. Tài Liệu Kỹ Thuật Tham Chiếu (Documentation Index)
 
-- 📐 **Kiến trúc hệ thống**: [docs/architecture.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/architecture.md)
-- 🤝 **Hướng dẫn phối hợp đa AI**: [docs/agent-collaboration-guide.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/agent-collaboration-guide.md)
-- 📖 **Hướng dẫn sử dụng & vận hành**: [docs/user-guide.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/user-guide.md)
-- 📦 **Đóng gói & Phát hành CI/CD**: [docs/packaging-and-deployment.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/packaging-and-deployment.md)
-- 📋 **Đặc tả Phase 10 (Đã hoàn thành - v2.6.0)**: [docs/phase10/visitor-and-attendance-spec.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/phase10/visitor-and-attendance-spec.md)
-- ⚡ **Đặc tả Phase 11 (Kế tiếp - v2.7.0)**: [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/Dormitory-Manager/docs/phase11/spec-metering-tariffs.md)
+- 📐 **Kiến trúc hệ thống**: [docs/architecture.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/architecture.md)
+- 🤝 **Hướng dẫn phối hợp đa AI**: [docs/agent-collaboration-guide.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/agent-collaboration-guide.md)
+- 📖 **Hướng dẫn sử dụng & vận hành**: [docs/user-guide.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/user-guide.md)
+- 📦 **Đóng gói & Phát hành CI/CD**: [docs/packaging-and-deployment.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/packaging-and-deployment.md)
+- 📋 **Đặc tả Phase 10 (Đã hoàn thành - v2.6.0)**: [docs/phase10/visitor-and-attendance-spec.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/phase10/visitor-and-attendance-spec.md)
+- ⚡ **Đặc tả Phase 11 (Kế tiếp - v2.7.0)**: [docs/phase11/spec-metering-tariffs.md](file:///Volumes/AI_Models/source/dormitory-manager/docs/phase11/spec-metering-tariffs.md)
