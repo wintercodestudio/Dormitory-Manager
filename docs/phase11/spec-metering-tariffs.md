@@ -251,8 +251,8 @@ Seed **chỉ khi** bảng `UtilityTariffs` trống (cả DB mới lẫn DB nâng
 
 | Biểu giá | Loại | Trạng thái | Nội dung |
 | :--- | :--- | :---: | :--- |
-| "Điện sinh hoạt bậc thang (QĐ 2892/QĐ-BCT, từ 01/11/2026, chưa thuế)" | Electricity, `IsTiered = true` | **Hoạt động** | (0,100] 1.901 · (100,200] 2.289 · (200,400] 2.894 · (400,700] 3.456 · (700,∞) 3.844 đ/kWh |
-| "Điện đồng giá nội bộ" | Electricity, `IsTiered = false` | Tắt | `FlatRate = 3500` (bằng mặc định `Bill.ElectricRate` hiện tại) |
+| "Điện sinh hoạt bậc thang (QĐ 2892/QĐ-BCT, từ 01/11/2026, chưa thuế)" | Electricity, `IsTiered = true` | Tắt | (0,100] 1.901 · (100,200] 2.289 · (200,400] 2.894 · (400,700] 3.456 · (700,∞) 3.844 đ/kWh |
+| "Điện đồng giá nội bộ" | Electricity, `IsTiered = false` | **Hoạt động** | `FlatRate = 3500` (bằng mặc định `Bill.ElectricRate` hiện tại) |
 | "Nước đồng giá" | Water, `IsTiered = false` | **Hoạt động** | `FlatRate = 15000` (bằng mặc định `Bill.WaterRate` hiện tại) |
 
 - Nguồn: trang CSKH EVNSPC xác nhận **QĐ 2892/QĐ-BCT ngày 31/10/2026, áp dụng từ 01/11/2026, giá chưa thuế** (biểu giá cũ 6 bậc QĐ 1279/QĐ-BCT đã hết hiệu lực). Bảng 5 bậc lấy từ nguồn thứ cấp (EVNHCMC qua bài tổng hợp, datsolar.com) — **là dữ liệu mẫu**, quản lý cần đối chiếu văn bản gốc và chỉnh trong giao diện Biểu giá. Giá **chưa gồm VAT**; Phase 11 không tính VAT.
@@ -397,4 +397,4 @@ public class BatchBillGenerationResult { public int Created { get; set; } public
 ### 6.10. Câu hỏi mở (chặn Task 6, không chặn Task 1–5)
 
 1. **Tiền phòng khi sinh hàng loạt:** lấy `Room.PricePerMonth` (giống `CreateBillAsync` hiện tại) hay tổng `Contract.MonthlyRate` của các hợp đồng còn hiệu lực trong kỳ (như mục 1.2)? Phòng trống nhưng có tiêu thụ điện nước thì xử lý sao?
-2. **Biểu giá điện mặc định:** kích hoạt bậc thang EVN (seed hiện tại) hay đồng giá nội bộ 3.500 đ như các bản trước? (Đổi được trong UI, chỉ ảnh hưởng mặc định.)
+2. ✅ **Biểu giá điện mặc định:** chủ dự án chốt 25/12/2026: đồng giá nội bộ 3.500 đ/kWh. Bậc thang EVN vẫn có sẵn, bật trong màn Biểu giá. CSDL đã có biểu giá thì giữ nguyên.

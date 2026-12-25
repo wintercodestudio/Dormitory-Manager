@@ -511,8 +511,8 @@ public static class DataSeeder
     }
 
     /// <summary>
-    /// Biểu giá mặc định: điện bậc thang theo QĐ 2892/QĐ-BCT (áp dụng từ 01/11/2026, giá chưa thuế, dữ liệu mẫu
-    /// cần đối chiếu văn bản gốc), điện đồng giá nội bộ (tắt) và nước đồng giá
+    /// Biểu giá mặc định: điện đồng giá nội bộ, nước đồng giá, và điện bậc thang theo QĐ 2892/QĐ-BCT để sẵn nhưng tắt
+    /// (áp dụng từ 01/11/2026, giá chưa thuế, dữ liệu mẫu cần đối chiếu văn bản gốc)
     /// </summary>
     private static List<UtilityTariff> CreateDefaultUtilityTariffs()
     {
@@ -524,7 +524,7 @@ public static class DataSeeder
             Type = UtilityType.Electricity,
             IsTiered = true,
             FlatRate = 0,
-            IsActive = true,
+            IsActive = false,
             CreatedAt = now,
             Tiers = new List<TariffTier>
             {
@@ -542,7 +542,7 @@ public static class DataSeeder
             Type = UtilityType.Electricity,
             IsTiered = false,
             FlatRate = 3500,
-            IsActive = false,
+            IsActive = true,
             CreatedAt = now
         };
 
