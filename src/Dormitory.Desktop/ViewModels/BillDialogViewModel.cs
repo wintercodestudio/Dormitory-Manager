@@ -67,7 +67,7 @@ public partial class BillDialogViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CalculatedWaterAmount))]
     [NotifyPropertyChangedFor(nameof(TotalAmount))]
-    private decimal _waterRate = 12000m;
+    private decimal _waterRate = 15000m;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TotalAmount))]
