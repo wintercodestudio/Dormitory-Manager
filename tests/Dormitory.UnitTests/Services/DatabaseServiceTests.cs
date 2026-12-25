@@ -491,4 +491,19 @@ public class DatabaseServiceTests : IDisposable
         _context.ChangeTracker.Clear();
         (await _context.Rooms.CountAsync()).Should().Be(2);
     }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_CurrentDatabaseCorrupt_ShouldStillRestoreBackup()
+    {
+        await AddRoomAsync("R112");
+        var backup = await _service.BackupDatabaseAsync();
+        SqliteConnection.ClearAllPools();
+        File.Delete($"{_tempDbPath}-wal");
+        File.Delete($"{_tempDbPath}-shm");
+        await File.WriteAllTextAsync(_tempDbPath, new string('x', 8192));
+
+        (await _service.RestoreDatabaseAsync(backup)).Should().BeTrue();
+
+        (await _context.Rooms.CountAsync()).Should().Be(1);
+    }
 }

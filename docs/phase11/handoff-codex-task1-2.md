@@ -94,6 +94,8 @@ DbSet tên: `UtilityTariffs`, `TariffTiers`, `UtilityMeterReadings` (cả `Dormi
 **Bước 4 — Seed biểu giá** (Mục 6.6): khối `if (!await context.UtilityTariffs.AnyAsync()) { ... }` ở **cuối** `SeedAsync` (độc lập với các khối seed khác để DB đã có dữ liệu vẫn nhận biểu giá). Đúng 3 biểu giá, 5 bậc điện:
 `(0,100] 1901 · (100,200] 2289 · (200,400] 2894 · (400,700] 3456 · (700,null) 3844` — tức `FromUnit` = 0/100/200/400/700, `ToUnit` = 100/200/400/700/null, `TierNumber` 1..5. Chỉ biểu giá điện bậc thang và nước đồng giá 15000 có `IsActive = true`; "Điện đồng giá nội bộ" 3500 có `IsActive = false`. Tên biểu giá đúng như bảng 6.6.
 
+> **Đã thay đổi ngày 25/12/2026:** điện đồng giá 3.500 đ/kWh là mặc định, bậc thang để sẵn nhưng tắt. Xem mục 6.6 của [spec-metering-tariffs.md](spec-metering-tariffs.md).
+
 **Bước 5 — Unit tests** (xUnit + FluentAssertions, SQLite `DataSource=:memory:` + `EnsureCreated()` như `tests/Dormitory.UnitTests/Entities/VisitorAndAttendanceEntityTests.cs`):
 
 `UtilityEntityTests` (≥ 8 test):
