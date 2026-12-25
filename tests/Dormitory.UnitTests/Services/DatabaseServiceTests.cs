@@ -469,4 +469,41 @@ public class DatabaseServiceTests : IDisposable
         _context.ChangeTracker.Clear();
         (await _context.Rooms.CountAsync()).Should().Be(2);
     }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_CurrentDatabaseLockedByAnotherTool_ShouldStopAndKeepCurrentData()
+    {
+        await AddRoomAsync("R110");
+        var backup = await _service.BackupDatabaseAsync();
+        await AddRoomAsync("R111");
+        SqliteConnection.ClearAllPools();
+        using (var other = new SqliteConnection($"Data Source={_tempDbPath};Pooling=False"))
+        {
+            await other.OpenAsync();
+            using var command = other.CreateCommand();
+            // Giữ khóa độc quyền cả tệp WAL: kết nối khác nhận lỗi "database is locked" thay vì kết quả busy
+            command.CommandText = "PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=WAL; BEGIN IMMEDIATE; UPDATE \"Rooms\" SET \"Floor\" = \"Floor\"; COMMIT;";
+            await command.ExecuteNonQueryAsync();
+
+            (await _service.RestoreDatabaseAsync(backup)).Should().BeFalse();
+        }
+
+        _context.ChangeTracker.Clear();
+        (await _context.Rooms.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RestoreDatabaseAsync_CurrentDatabaseCorrupt_ShouldStillRestoreBackup()
+    {
+        await AddRoomAsync("R112");
+        var backup = await _service.BackupDatabaseAsync();
+        SqliteConnection.ClearAllPools();
+        File.Delete($"{_tempDbPath}-wal");
+        File.Delete($"{_tempDbPath}-shm");
+        await File.WriteAllTextAsync(_tempDbPath, new string('x', 8192));
+
+        (await _service.RestoreDatabaseAsync(backup)).Should().BeTrue();
+
+        (await _context.Rooms.CountAsync()).Should().Be(1);
+    }
 }

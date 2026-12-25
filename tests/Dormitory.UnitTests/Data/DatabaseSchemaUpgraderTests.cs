@@ -186,7 +186,7 @@ public class DatabaseSchemaUpgraderTests : IDisposable
         tariffs.Should().HaveCount(3);
 
         var tieredElectricity = tariffs.Single(t => t.Type == UtilityType.Electricity && t.IsTiered);
-        tieredElectricity.IsActive.Should().BeTrue();
+        tieredElectricity.IsActive.Should().BeFalse();
         tieredElectricity.Name.Should().Contain("2892/QĐ-BCT");
         var tiers = tieredElectricity.Tiers.OrderBy(t => t.TierNumber).ToList();
         tiers.Select(t => t.TierNumber).Should().Equal(1, 2, 3, 4, 5);
@@ -195,7 +195,7 @@ public class DatabaseSchemaUpgraderTests : IDisposable
         tiers.Select(t => t.UnitPrice).Should().Equal(1901m, 2289m, 2894m, 3456m, 3844m);
 
         var flatElectricity = tariffs.Single(t => t.Type == UtilityType.Electricity && !t.IsTiered);
-        flatElectricity.IsActive.Should().BeFalse();
+        flatElectricity.IsActive.Should().BeTrue("giá điện mặc định là đồng giá 3.500 đ/kWh");
         flatElectricity.FlatRate.Should().Be(3500m);
 
         var water = tariffs.Single(t => t.Type == UtilityType.Water);

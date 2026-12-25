@@ -2,7 +2,7 @@
 
 > Bổ sung và thay thế các phần tương ứng ở mục 6.7, 6.8, 6.10 của [spec-metering-tariffs.md](spec-metering-tariffs.md).
 
-> **Trạng thái (2026-12-25):** Đợt 1 (mục 8) được Sonnet đồng ý sau khi đưa góp ý lần 2 vào bản này. **Đợt 2 CHƯA DUYỆT.** Còn chờ chủ dự án chốt **Q1** (tiền phòng) và **Q8** (giá điện, VAT).
+> **Trạng thái (2026-12-25):** Đợt 1 (mục 8) đã gộp ở PR #5. **Q8** đã chốt: đồng giá 3.500đ/kWh. **Đợt 2 CHƯA DUYỆT**, còn chờ chủ dự án chốt **Q1** (tiền phòng).
 
 ## 1. Quy tắc nghiệp vụ
 
@@ -15,7 +15,7 @@
 | Q5 | Phòng có hợp đồng hiệu lực nhưng chưa ghi chỉ số: bỏ qua, liệt kê "chưa ghi chỉ số" | Không để sót phòng mà không ai biết |
 | Q6 | Thiếu biểu giá đang áp dụng cho điện hoặc nước: báo lỗi, không tạo hóa đơn nào | Không lập hóa đơn thiếu tiền |
 | Q7 | Phụ phí mặc định 50.000đ, sửa được trong hộp thoại; hạn nộp mặc định giống hộp thoại lập tay | Giống hiện tại |
-| Q8 | **CHỜ CHỐT.** (a) đồng giá 3.500đ/kWh, hoặc (b) bậc thang EVN (giá mẫu, chưa gồm VAT) | Bậc thang thu ít hơn 3.500đ cho tới khoảng 1.900 kWh/tháng. Đổi dữ liệu cài sẵn không ảnh hưởng CSDL đã có biểu giá |
+| Q8 | Đồng giá 3.500đ/kWh (chủ dự án chốt 25/12/2026). Bậc thang EVN để sẵn nhưng tắt | Bậc thang thu ít hơn 3.500đ cho tới khoảng 1.900 kWh/tháng. Đổi dữ liệu cài sẵn không ảnh hưởng CSDL đã có biểu giá |
 | Q9 | Lập cho toàn bộ kỳ, không theo bộ lọc tòa; hộp thoại ghi rõ điều này | Đơn giản, tránh hiểu nhầm |
 | Q10 | Chỉ số cũ thấp hơn chỉ số mới của hóa đơn gần nhất trước kỳ: bỏ qua, nêu lý do | Tránh thu hai lần cùng một lượng điện nước |
 | Q11 | Bảng xem trước cảnh báo (vẫn lập được): phòng chưa có dữ liệu kỳ trước, kỳ trước bị sót hoặc có chỉ số chưa lập hóa đơn, tiêu thụ tăng đột biến | Số tiền có thể sai mà không ai để ý |
@@ -75,12 +75,10 @@ Chọn từng phòng để lập, chia tiền theo ngày, lập theo tòa. Phát
 
 ## 8. Chia đợt làm
 
-**Đợt 1 (không phụ thuộc Q1, Q8; không tạo hóa đơn nào, không đổi số tiền của hóa đơn đã có):**
+**Đợt 1 (đã gộp ở PR #5; không phụ thuộc Q1, Q8; không tạo hóa đơn nào, không đổi số tiền của hóa đơn đã có):**
 1. Sửa `MeterReadingRules.LoadPreviousIndicesAsync` lấy kỳ gần nhất (mục 4).
 2. Ba cột mới của `Bill`/`BillDto`, bốn chỗ ánh xạ (mục 2).
 3. `DatabaseSchemaUpgrader` thêm cột; khôi phục bản sao lưu cũ; báo lỗi nâng cấp khi khởi động (mục 3).
 4. PDF và email hiện chỉ số, tiêu thụ tối đa 2 số lẻ thay vì làm tròn (mục 5).
 
-Mở PR riêng, **không gộp** cho tới khi chủ dự án xem.
-
-**Đợt 2 (chờ chủ dự án chốt Q1, Q8):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, giá điện mặc định, đơn giá mặc định của hộp thoại lập tay, E2E, hướng dẫn sử dụng.
+**Đợt 2 (chờ chủ dự án chốt Q1; giá điện mặc định đã làm riêng trước):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, đơn giá mặc định của hộp thoại lập tay, E2E, hướng dẫn sử dụng.

@@ -259,14 +259,14 @@ public class DatabaseService : IDatabaseService
         try
         {
             await using var connection = new SqliteConnection(
-                new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false }.ToString());
+                new SqliteConnectionStringBuilder { DataSource = dbPath, Pooling = false, DefaultTimeout = 2 }.ToString());
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
             // Cột đầu của kết quả = 1 khi bị kết nối khác chặn (SQLite không báo lỗi trong trường hợp này)
             return Convert.ToInt64(await command.ExecuteScalarAsync()) == 0;
         }
-        catch (SqliteException)
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 11 or 26) // CORRUPT, NOTADB; lỗi khác (đang khóa, lỗi đọc ghi) thì dừng phục hồi
         {
             return true;
         }
