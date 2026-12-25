@@ -56,7 +56,7 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
 ## 5. Giao diện
 
 - Màn Điện Nước: nút `🧾 Lập hóa đơn` mở `BatchBillDialogWindow`: hạn nộp, phụ phí, bảng xem trước (phòng, tiền phòng, điện, nước, phụ phí, tổng, lý do bỏ qua), tổng cộng, nút `Lập N hóa đơn` (tắt khi N = 0 hoặc đang chạy). Đổi phụ phí thì tính lại.
-- Hộp thoại lập tay lấy đơn giá mặc định từ biểu giá đồng giá đang áp dụng (nước đang ghi 12.000đ, khác 15.000đ trong hướng dẫn). Nếu điện đang áp dụng bậc thang thì ghi rõ hóa đơn lập tay chỉ tính một đơn giá.
+- Hộp thoại lập tay lấy đơn giá mặc định từ biểu giá đồng giá đang áp dụng (giá điền sẵn hiện là số cố định: điện 3.500đ, nước 15.000đ, chủ dự án chốt 25/12/2026). Nếu điện đang áp dụng bậc thang thì ghi rõ hóa đơn lập tay chỉ tính một đơn giá.
 - PDF và email: đơn giá ghi "BQ" khi tính theo bậc, thêm các dòng chi tiết từng bậc; chỉ số và tiêu thụ hiển thị tối đa 2 số lẻ thay vì làm tròn.
 
 ## 6. Kiểm thử (viết trước, thấy hỏng rồi mới sửa)
