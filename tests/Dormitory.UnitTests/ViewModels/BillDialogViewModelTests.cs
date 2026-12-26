@@ -48,7 +48,7 @@ public class BillDialogViewModelTests
 
         vm.ElectricRate.Should().Be(3500m);
         vm.WaterRate.Should().Be(16500m);
-        vm.TariffNote.Should().Contain("Điện bậc thang").And.Contain("một đơn giá").And.NotContain("Nước 2027");
+        vm.TariffNote.Should().Contain("Điện bậc thang").And.Contain("một đơn giá").And.Contain("giá mặc định").And.NotContain("Nước 2027");
     }
 
     [Fact]

@@ -188,7 +188,7 @@ public partial class BillDialogViewModel : ViewModelBase
         if (tieredNames.Count > 0)
         {
             TariffNote = $"Đang áp dụng giá bậc thang cho {string.Join(" và ", tieredNames)}. " +
-                         "Hóa đơn lập tay chỉ tính một đơn giá cho toàn bộ số tiêu thụ, hãy kiểm tra lại đơn giá trước khi lưu.";
+                         "Hóa đơn lập tay chỉ tính một đơn giá cho toàn bộ số tiêu thụ. Ô đơn giá đang điền giá mặc định, hãy kiểm tra lại trước khi lưu.";
         }
     }
 

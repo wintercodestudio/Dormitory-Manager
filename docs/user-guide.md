@@ -211,7 +211,7 @@ Tính toán chi phí dịch vụ hàng tháng một cách minh bạch, tự đ�
 2. **Lập hóa đơn mới (`+ Lập hóa đơn`)**:
    - Bấm **"+ Lập hóa đơn"** mở hộp thoại `BillDialogWindow`.
    - Chọn phòng: Tiền phòng cơ bản tự động nạp theo đơn giá phòng.
-   - Đơn giá điện, nước tự động lấy theo biểu giá đồng giá đang áp dụng ở màn Điện Nước, sửa được trước khi lưu. Nếu đang áp dụng giá bậc thang, hộp thoại hiện lưu ý vì hóa đơn lập tay chỉ tính một đơn giá.
+   - Đơn giá điện, nước tự động lấy theo biểu giá đồng giá đang áp dụng ở màn Điện Nước, sửa được trước khi lưu. Nếu đang áp dụng giá bậc thang, hộp thoại điền giá mặc định và hiện lưu ý, vì hóa đơn lập tay chỉ tính một đơn giá.
    - Nhập chỉ số điện cũ/mới và chỉ số nước cũ/mới: Tiền điện nước và **Tổng tiền phải thu** được tính toán và hiển thị ngay lập tức (real-time).
    - Tùy chỉnh phụ phí Internet, Vệ sinh và Ngày hạn nộp.
    - Bấm **"Lưu hóa đơn"** để phát hành.
