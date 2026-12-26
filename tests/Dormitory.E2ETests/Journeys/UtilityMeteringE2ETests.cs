@@ -5,6 +5,9 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using ClosedXML.Excel;
+using Dormitory.Application.DTOs;
+using Dormitory.Application.Interfaces;
+using Dormitory.Core.Enums;
 using Dormitory.Desktop.Services;
 using Dormitory.Desktop.ViewModels;
 using Dormitory.Desktop.Views;
@@ -159,6 +162,36 @@ public class UtilityMeteringE2ETests : IDisposable
         tariffVm.TestUsage = 100;
         tariffVm.TestResult.Should().StartWith("100 kWh = ").And.NotContain("chưa hợp lệ");
         tariffVm.Tiers.Last().IsLast.Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task ManualBillDialog_ShouldFollowActiveElectricTariff()
+    {
+        var tariffs = _fixture.GetService<IUtilityTariffService>();
+        var flat = await tariffs.SaveTariffAsync(new SaveUtilityTariffRequest
+        {
+            Name = "Điện 2027", Type = UtilityType.Electricity, FlatRate = 3800m
+        });
+        await tariffs.ActivateTariffAsync(flat.Id);
+        var flatDialog = await OpenManualBillDialogAsync();
+        flatDialog.ElectricRate.Should().Be(3800m);
+        flatDialog.TariffNote.Should().BeNull();
+
+        var tiered = (await tariffs.GetTariffsAsync(UtilityType.Electricity)).First(t => t.IsTiered);
+        await tariffs.ActivateTariffAsync(tiered.Id);
+        (await OpenManualBillDialogAsync()).TariffNote.Should().Contain(tiered.Name);
+    }
+
+    private async Task<BillDialogViewModel> OpenManualBillDialogAsync()
+    {
+        BillDialogViewModel? opened = null;
+        _fixture.DialogService.OnShowDialogAsync = dialog =>
+        {
+            opened = (BillDialogViewModel)dialog.DataContext!;
+            return Task.FromResult<object?>(false);
+        };
+        await _fixture.CreateBillListViewModel().CreateBillAsync();
+        return opened!;
     }
 
     public void Dispose() => _fixture.Dispose();

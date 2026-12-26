@@ -197,9 +197,9 @@ Tính toán chi phí dịch vụ hàng tháng một cách minh bạch, tự đ�
 
 #### Công thức tính tiền tự động:
 - **Lượng điện tiêu thụ** = `Chỉ số điện mới` - `Chỉ số điện cũ` (kWh).
-- **Tiền điện** = `Lượng điện tiêu thụ` × `Đơn giá điện` (3.500 đ/kWh).
+- **Tiền điện** = `Lượng điện tiêu thụ` × `Đơn giá điện` (mặc định 3.500 đ/kWh).
 - **Lượng nước tiêu thụ** = `Chỉ số nước mới` - `Chỉ số nước cũ` (m³).
-- **Tiền nước** = `Lượng nước tiêu thụ` × `Đơn giá nước` (15.000 đ/m³).
+- **Tiền nước** = `Lượng nước tiêu thụ` × `Đơn giá nước` (mặc định 15.000 đ/m³).
 - **Tổng tiền thanh toán** = `Tiền phòng` + `Tiền điện` + `Tiền nước` + `Internet` + `Vệ sinh`.
 
 #### Các thao tác chính:
@@ -211,6 +211,7 @@ Tính toán chi phí dịch vụ hàng tháng một cách minh bạch, tự đ�
 2. **Lập hóa đơn mới (`+ Lập hóa đơn`)**:
    - Bấm **"+ Lập hóa đơn"** mở hộp thoại `BillDialogWindow`.
    - Chọn phòng: Tiền phòng cơ bản tự động nạp theo đơn giá phòng.
+   - Đơn giá điện, nước tự động lấy theo biểu giá đồng giá đang áp dụng ở màn Điện Nước, sửa được trước khi lưu. Nếu đang áp dụng giá bậc thang, hộp thoại điền giá mặc định và hiện lưu ý, vì hóa đơn lập tay chỉ tính một đơn giá.
    - Nhập chỉ số điện cũ/mới và chỉ số nước cũ/mới: Tiền điện nước và **Tổng tiền phải thu** được tính toán và hiển thị ngay lập tức (real-time).
    - Tùy chỉnh phụ phí Internet, Vệ sinh và Ngày hạn nộp.
    - Bấm **"Lưu hóa đơn"** để phát hành.

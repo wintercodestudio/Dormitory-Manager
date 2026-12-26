@@ -85,6 +85,16 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Lưu ý khi đang áp dụng giá bậc thang -->
+                    <Border Background="#FFF4CE"
+                            BorderBrush="#F2C811"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12"
+                            IsVisible="{Binding TariffNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding TariffNote}" Foreground="#5D4A00" FontSize="13" TextWrapping="Wrap"/>
+                    </Border>
+
                     <!-- Khối 2: Chỉ số Điện & Tính tiền điện -->
                     <Border Background="{DynamicResource SystemChromeLowColor}" CornerRadius="8" Padding="14">
                         <StackPanel Spacing="10">
@@ -101,7 +111,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="4" Spacing="4">
                                     <TextBlock Text="Đơn giá (đ/kWh)" FontWeight="Medium" FontSize="13"/>
-                                    <NumericUpDown Value="{Binding ElectricRate}" Minimum="0" Increment="100" FormatString="{}{0:N0}" HorizontalAlignment="Stretch"/>
+                                    <NumericUpDown Value="{Binding ElectricRate}" Minimum="0" Increment="100" FormatString="{}{0:#,##0.##}" HorizontalAlignment="Stretch"/>
                                 </StackPanel>
                             </Grid>
 
@@ -137,7 +147,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="4" Spacing="4">
                                     <TextBlock Text="Đơn giá (đ/m³)" FontWeight="Medium" FontSize="13"/>
-                                    <NumericUpDown Value="{Binding WaterRate}" Minimum="0" Increment="500" FormatString="{}{0:N0}" HorizontalAlignment="Stretch"/>
+                                    <NumericUpDown Value="{Binding WaterRate}" Minimum="0" Increment="500" FormatString="{}{0:#,##0.##}" HorizontalAlignment="Stretch"/>
                                 </StackPanel>
                             </Grid>
 

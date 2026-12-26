@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dormitory.Application.DTOs;
 using Dormitory.Application.Interfaces;
+using Dormitory.Core.Enums;
 
 namespace Dormitory.Desktop.ViewModels;
 
@@ -15,6 +17,7 @@ public partial class BillDialogViewModel : ViewModelBase
 {
     private readonly IBillService _billService;
     private readonly IRoomService _roomService;
+    private readonly IUtilityTariffService? _tariffService;
 
     [ObservableProperty]
     private string _title = "Lập hóa đơn tiền phòng & dịch vụ";
@@ -83,6 +86,12 @@ public partial class BillDialogViewModel : ViewModelBase
     private string? _errorMessage;
 
     /// <summary>
+    /// Lưu ý khi biểu giá đang áp dụng là bậc thang (hóa đơn lập tay chỉ tính một đơn giá); null nếu không có
+    /// </summary>
+    [ObservableProperty]
+    private string? _tariffNote;
+
+    /// <summary>
     /// Hành động đóng dialog trả về kết quả (true nếu lưu thành công, false nếu hủy)
     /// </summary>
     public Action<bool>? CloseAction { get; set; }
@@ -112,10 +121,14 @@ public partial class BillDialogViewModel : ViewModelBase
     /// </summary>
     public decimal TotalAmount => RoomFee + CalculatedElectricAmount + CalculatedWaterAmount + OtherServiceFee;
 
-    public BillDialogViewModel(IBillService billService, IRoomService roomService)
+    public BillDialogViewModel(
+        IBillService billService,
+        IRoomService roomService,
+        IUtilityTariffService? tariffService = null)
     {
         _billService = billService;
         _roomService = roomService;
+        _tariffService = tariffService;
     }
 
     /// <summary>
@@ -130,7 +143,7 @@ public partial class BillDialogViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Tải danh sách phòng để chọn khi lập hóa đơn
+    /// Tải danh sách phòng để chọn và đơn giá điện nước theo biểu giá đang áp dụng
     /// </summary>
     public async Task LoadInitialDataAsync()
     {
@@ -142,6 +155,40 @@ public partial class BillDialogViewModel : ViewModelBase
         catch (Exception ex)
         {
             ErrorMessage = $"Không thể nạp danh sách phòng: {ex.Message}";
+            return;
+        }
+
+        try
+        {
+            await LoadTariffRatesAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Không thể nạp biểu giá điện nước, hãy kiểm tra lại đơn giá: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Điền đơn giá từ biểu giá đồng giá đang áp dụng; biểu giá bậc thang thì giữ giá mặc định và ghi lưu ý
+    /// </summary>
+    private async Task LoadTariffRatesAsync()
+    {
+        if (_tariffService == null) return;
+
+        var electric = await _tariffService.GetActiveTariffAsync(UtilityType.Electricity);
+        var water = await _tariffService.GetActiveTariffAsync(UtilityType.Water);
+
+        if (electric is { IsTiered: false }) ElectricRate = electric.FlatRate;
+        if (water is { IsTiered: false }) WaterRate = water.FlatRate;
+
+        var tieredNames = new List<string>();
+        if (electric is { IsTiered: true }) tieredNames.Add($"điện «{electric.Name}»");
+        if (water is { IsTiered: true }) tieredNames.Add($"nước «{water.Name}»");
+
+        if (tieredNames.Count > 0)
+        {
+            TariffNote = $"Đang áp dụng giá bậc thang cho {string.Join(" và ", tieredNames)}. " +
+                         "Hóa đơn lập tay chỉ tính một đơn giá cho toàn bộ số tiêu thụ. Ô đơn giá đang điền giá mặc định, hãy kiểm tra lại trước khi lưu.";
         }
     }
 

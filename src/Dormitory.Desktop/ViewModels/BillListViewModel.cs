@@ -29,6 +29,7 @@ public partial class BillListViewModel : ViewModelBase, IDisposable
     private readonly IBankSettingsService? _bankSettingsService;
     private readonly IVietQrService? _vietQrService;
     private readonly IPaymentNotificationService? _paymentNotificationService;
+    private readonly IUtilityTariffService? _tariffService;
 
     public ObservableCollection<string> StatusFilterOptions { get; } = new()
     {
@@ -78,7 +79,8 @@ public partial class BillListViewModel : ViewModelBase, IDisposable
         IStudentService studentService,
         IBankSettingsService? bankSettingsService = null,
         IVietQrService? vietQrService = null,
-        IPaymentNotificationService? paymentNotificationService = null)
+        IPaymentNotificationService? paymentNotificationService = null,
+        IUtilityTariffService? tariffService = null)
     {
         _billService = billService;
         _roomService = roomService;
@@ -92,6 +94,7 @@ public partial class BillListViewModel : ViewModelBase, IDisposable
         _bankSettingsService = bankSettingsService;
         _vietQrService = vietQrService;
         _paymentNotificationService = paymentNotificationService;
+        _tariffService = tariffService;
 
         if (_paymentNotificationService != null)
         {
@@ -282,7 +285,7 @@ public partial class BillListViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     public async Task CreateBillAsync()
     {
-        var dialogVm = new BillDialogViewModel(_billService, _roomService);
+        var dialogVm = new BillDialogViewModel(_billService, _roomService, _tariffService);
         await dialogVm.LoadInitialDataAsync();
         var dialog = new BillDialogWindow(dialogVm);
         var result = await _dialogService.ShowDialogAsync<bool>(dialog);

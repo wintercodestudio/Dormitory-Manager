@@ -56,7 +56,7 @@ Không chia tiền theo ngày khi sinh viên vào/ra giữa tháng (hóa đơn l
 ## 5. Giao diện
 
 - Màn Điện Nước: nút `🧾 Lập hóa đơn` mở `BatchBillDialogWindow`: hạn nộp, phụ phí, bảng xem trước (phòng, tiền phòng, điện, nước, phụ phí, tổng, lý do bỏ qua), tổng cộng, nút `Lập N hóa đơn` (tắt khi N = 0 hoặc đang chạy). Đổi phụ phí thì tính lại.
-- Hộp thoại lập tay lấy đơn giá mặc định từ biểu giá đồng giá đang áp dụng (giá điền sẵn hiện là số cố định: điện 3.500đ, nước 15.000đ, chủ dự án chốt 25/12/2026). Nếu điện đang áp dụng bậc thang thì ghi rõ hóa đơn lập tay chỉ tính một đơn giá.
+- Hộp thoại lập tay lấy đơn giá mặc định từ biểu giá đồng giá đang áp dụng (chưa có biểu giá hoặc đang áp dụng bậc thang thì dùng giá mặc định: điện 3.500đ, nước 15.000đ, chủ dự án chốt 25/12/2026). Nếu điện đang áp dụng bậc thang thì ghi rõ hóa đơn lập tay chỉ tính một đơn giá.
 - PDF và email: đơn giá ghi "BQ" khi tính theo bậc, thêm các dòng chi tiết từng bậc; chỉ số và tiêu thụ hiển thị tối đa 2 số lẻ thay vì làm tròn.
 
 ## 6. Kiểm thử (viết trước, thấy hỏng rồi mới sửa)
@@ -81,4 +81,4 @@ Chọn từng phòng để lập, chia tiền theo ngày, lập theo tòa. Phát
 3. `DatabaseSchemaUpgrader` thêm cột; khôi phục bản sao lưu cũ; báo lỗi nâng cấp khi khởi động (mục 3).
 4. PDF và email hiện chỉ số, tiêu thụ tối đa 2 số lẻ thay vì làm tròn (mục 5).
 
-**Đợt 2 (chờ chủ dự án chốt Q1; giá điện mặc định đã làm riêng trước):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, đơn giá mặc định của hộp thoại lập tay, E2E, hướng dẫn sử dụng.
+**Đợt 2 (chờ chủ dự án chốt Q1; giá điện mặc định đã làm riêng trước):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, E2E, hướng dẫn sử dụng. (Đơn giá mặc định của hộp thoại lập tay không phụ thuộc Q1 nên làm ở PR riêng.)
