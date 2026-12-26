@@ -81,4 +81,4 @@ Chọn từng phòng để lập, chia tiền theo ngày, lập theo tòa. Phát
 3. `DatabaseSchemaUpgrader` thêm cột; khôi phục bản sao lưu cũ; báo lỗi nâng cấp khi khởi động (mục 3).
 4. PDF và email hiện chỉ số, tiêu thụ tối đa 2 số lẻ thay vì làm tròn (mục 5).
 
-**Đợt 2 (chờ chủ dự án chốt Q1; giá điện mặc định đã làm riêng trước):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, đơn giá mặc định của hộp thoại lập tay, E2E, hướng dẫn sử dụng.
+**Đợt 2 (chờ chủ dự án chốt Q1; giá điện mặc định đã làm riêng trước):** `IBatchBillService`, bản chụp chi tiết bậc và phần hiện trên PDF/email, hộp thoại lập hàng loạt, E2E, hướng dẫn sử dụng. (Đơn giá mặc định của hộp thoại lập tay không phụ thuộc Q1 nên làm ở PR riêng.)

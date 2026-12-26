@@ -85,6 +85,16 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Lưu ý khi đang áp dụng giá bậc thang -->
+                    <Border Background="#FFF4CE"
+                            BorderBrush="#F2C811"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12"
+                            IsVisible="{Binding TariffNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding TariffNote}" Foreground="#5D4A00" FontSize="13" TextWrapping="Wrap"/>
+                    </Border>
+
                     <!-- Khối 2: Chỉ số Điện & Tính tiền điện -->
                     <Border Background="{DynamicResource SystemChromeLowColor}" CornerRadius="8" Padding="14">
                         <StackPanel Spacing="10">
